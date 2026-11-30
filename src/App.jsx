@@ -50,6 +50,7 @@ const UnderGround = lazy(() => import("./pages/underground/UnderGround"));
 const Sales = lazy(() => import("./pages/sales/sales"));
 const Inventory = lazy(() => import("./pages/Inventory/Inventory"));
 function App() {
+  console.log(process.env.VITE_FIREBASE_STORAGE_BUCKET)
   return (
     <BrowserRouter>
       <ReactQueryDevtools initialIsOpen={false} />
