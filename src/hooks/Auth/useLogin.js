@@ -10,8 +10,8 @@ export function useLogin() {
     mutationFn: ({ email, password }) => LoginWithEmail(email, password),
     onSuccess: async (data) => {
       toast.success("Welcome Back");
-      console.log(data);
-      await queryClient.invalidateQueries(["currentUser"]);
+      // Refetch the user in the background; don't block navigation on it
+      queryClient.invalidateQueries({ queryKey: ["currentUser"] });
 
       navigate("/", { replace: true });
     },
