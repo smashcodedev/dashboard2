@@ -1,0 +1,8 @@
+import type { Page } from './types';
+const files = import.meta.glob('./content/**/*.md', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
+const frontmatter = (raw: string) => { const match = raw.match(/^---\n([\s\S]*?)\n---\n?/); const values: Record<string, string> = {}; match?.[1].split('\n').forEach(line => { const [key, ...rest] = line.split(':'); if (key) values[key.trim()] = rest.join(':').trim().replace(/^['"]|['"]$/g, ''); }); return { values, body: raw.replace(/^---\n[\s\S]*?\n---\n?/, '') }; };
+const sectionFor = (path: string) => path.includes('/flows/') ? 'User Flows' : path.includes('/features/') ? 'Features' : path.includes('roles') ? 'User Roles' : path.includes('business') ? 'Business Rules' : path.includes('data-flow') ? 'Data Flow' : path.includes('glossary') ? 'Glossary' : 'Overview';
+const overviewOrder = ['', 'calculation-reference'];
+export const pages: Page[] = Object.entries(files).map(([path, raw]) => { const { values, body } = frontmatter(raw); const filename = path.split('/').pop()!.replace('.md', ''); const slug = filename === 'overview' ? '' : filename; return { slug, title: values.title || filename, summary: values.summary || '', icon: values.icon, section: sectionFor(path), content: body, steps: values.steps?.split('|').map(s => s.trim()).filter(Boolean), admin: values.admin === 'true' }; }).sort((a,b) => a.slug.localeCompare(b.slug));
+export const sortSectionPages = (section: string, items: Page[]) => [...items].sort((a, b) => section === 'Overview' ? overviewOrder.indexOf(a.slug) - overviewOrder.indexOf(b.slug) : a.title.localeCompare(b.title));
+export const pageFor = (slug: string) => pages.find(p => p.slug === slug);
