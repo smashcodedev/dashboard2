@@ -2,7 +2,7 @@ import { underAttemptStatuses } from "../../../utils/Constants";
 import { getRelevantDate, isInRange, isPlatformMatch } from "./OverviewDateHelpers";
 
 export const filteredSalesRaw = (Sales, startDate, endDate, dateFilter, isCustomRangeValid, platform) => Sales.filter((s) => {
-    if (!isCustomRangeValid) return true;
+    if (!isCustomRangeValid) return false;
 
     const relevantDate = getRelevantDate(s);
     const dateMatch = isInRange(relevantDate, startDate, endDate, dateFilter);
@@ -11,7 +11,7 @@ export const filteredSalesRaw = (Sales, startDate, endDate, dateFilter, isCustom
 });
 
 export const filteredSalesTotalRaw = (Sales, startDate, endDate, dateFilter, isCustomRangeValid, platform) => Sales.filter((s) => {
-    if (!isCustomRangeValid) return true;
+    if (!isCustomRangeValid) return false;
 
     const relevantDate = getRelevantDate(s, true);
 
@@ -21,15 +21,15 @@ export const filteredSalesTotalRaw = (Sales, startDate, endDate, dateFilter, isC
 })
 
 export const filteredPaymentsRaw = (Payments, startDate, endDate, dateFilter, isCustomRangeValid) => Payments.filter((p) =>
-    isCustomRangeValid ? isInRange(p.date, startDate, endDate, dateFilter) : true
+    isCustomRangeValid && isInRange(p.date, startDate, endDate, dateFilter)
 );
 
 export const filteredMarketingRaw = (Marketing, startDate, endDate, dateFilter, isCustomRangeValid) => Marketing.filter((m) =>
-    isCustomRangeValid ? isInRange(m.date, startDate, endDate, dateFilter) : true
+    isCustomRangeValid && isInRange(m.date, startDate, endDate, dateFilter)
 );
 
 export const filteredDamagRaw = (Damag, startDate, endDate, dateFilter, isCustomRangeValid) => Damag.filter((d) =>
-    isCustomRangeValid ? isInRange(d.date, startDate, endDate, dateFilter) : true
+    isCustomRangeValid && isInRange(d.date, startDate, endDate, dateFilter)
 );
 
 export const inProgressSalesRaw = (filteredSales, platform) => filteredSales.filter((s) => {

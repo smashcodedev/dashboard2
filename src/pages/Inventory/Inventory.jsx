@@ -1,3 +1,4 @@
+import { formatPkDate } from "../../utils/pkTime";
 import { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -651,7 +652,7 @@ const Inventory = () => {
         return (
           <span className="flex items-center gap-2 text-xs font-bold text-slate-500">
             <CalIcon size={12} className="opacity-50" />
-            {dateObj.toLocaleDateString()}
+            {formatPkDate(val)}
           </span>
         );
       },

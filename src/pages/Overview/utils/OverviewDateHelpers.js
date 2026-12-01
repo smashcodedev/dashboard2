@@ -1,112 +1,86 @@
 import { deliveredStatuses, inProgressStatuses, returnStatuses, underAttemptStatuses } from "../../../utils/Constants";
+import {
+  toDate, toMillis, pkDay, parseDayString, addDaysStr, pickerDayStart, pickerDayEnd, todayPk,
+} from "../../../utils/pkTime";
 
-const getDate = (timestamp) => {
-    if (!timestamp) return null;
+/* All date logic for the Overview AND the Sales page lives here (one copy), in Pakistan time. */
 
-    if (timestamp?.seconds) {
-        return new Date(timestamp.seconds * 1000);
+// The filters offered on the Overview and Sales pages. (Custom = the date-range picker.)
+export const DATE_FILTERS = [
+  { key: "today", label: "Today" },
+  { key: "7", label: "Last 7 days" },
+  { key: "30", label: "Last 30 days" },
+  { key: "thisMonth", label: "This month" },
+  { key: "lastMonth", label: "Last month" },
+  { key: "thisYear", label: "This year" },
+  { key: "all", label: "All" },
+];
+
+/**
+ * The first and last Pakistan day ("YYYY-MM-DD") a filter covers, or null for "all".
+ * Example, today = Tue 1 Dec 2026: today 1 Dec-1 Dec | 7 = 25 Nov-1 Dec | 30 = 2 Nov-1 Dec |
+ * thisMonth 1 Dec-1 Dec | lastMonth 1 Nov-30 Nov | thisYear 1 Jan 2026-1 Dec 2026.
+ */
+export function getFilterRange(filter, now = Date.now()) {
+  const today = todayPk(now);
+  const t = parseDayString(today);
+  const pad = (n) => String(n).padStart(2, "0");
+  switch (filter) {
+    case "today": return { from: today, to: today };
+    case "thisMonth": return { from: `${t.y}-${pad(t.m)}-01`, to: today };
+    case "lastMonth": {
+      const firstThis = `${t.y}-${pad(t.m)}-01`;
+      const lastPrev = addDaysStr(firstThis, -1);
+      const p = parseDayString(lastPrev);
+      return { from: `${p.y}-${pad(p.m)}-01`, to: lastPrev };
     }
-
-    if (timestamp?.toDate) {
-        return timestamp.toDate();
+    case "thisYear": return { from: `${t.y}-01-01`, to: today };
+    case "all": case undefined: case null: case "": return null;
+    default: {
+      const n = Number(filter); // "7", "30" (and the old "90")
+      if (Number.isInteger(n) && n > 0) return { from: addDaysStr(today, -(n - 1)), to: today };
+      return null;
     }
+  }
+}
 
-    return new Date(timestamp);
-};
+/** A date picker range is valid when "from" is not after "to" (both are calendar days). */
+export const isRangeValid = (startDate, endDate) =>
+  !startDate || !endDate || pickerDayStart(startDate) <= pickerDayStart(endDate);
 
-
+/** The date a sale is reported under. Delivered -> delivered date, returned -> returned date, and so on; falls back to the order date. */
 export const getRelevantDate = (sale, ByDate = false) => {
-    const status = sale.orderStatus;
+  const status = sale.orderStatus;
+  const order = () => toDate(sale.date) || toDate(sale.createdAt);
 
-    if (ByDate) {
-        return getDate(sale.date) || getDate(sale.createdAt);
-    }
-
-    if (deliveredStatuses.includes(status)) {
-        return getDate(sale.deliveredAt) || getDate(sale.date);
-    }
-
-    if (returnStatuses.includes(status)) {
-        return getDate(sale.returnedAt) || getDate(sale.date);
-    }
-
-    if (inProgressStatuses.includes(status)) {
-        return getDate(sale.inProgressAt) || getDate(sale.date);
-    }
-
-    if (underAttemptStatuses.includes(status)) {
-        return getDate(sale.underAttempt) || getDate(sale.date);
-    }
-
-
-    return getDate(sale.date) || getDate(sale.createdAt);
+  if (ByDate) return order();
+  if (deliveredStatuses.includes(status)) return toDate(sale.deliveredAt) || toDate(sale.date);
+  if (returnStatuses.includes(status)) return toDate(sale.returnedAt) || toDate(sale.date);
+  if (inProgressStatuses.includes(status)) return toDate(sale.inProgressAt) || toDate(sale.date);
+  if (underAttemptStatuses.includes(status)) return toDate(sale.underAttempt) || toDate(sale.date);
+  return order();
 };
 
+/**
+ * Is this date inside the chosen filter? Works in Pakistan time on every computer.
+ * - custom range: from the start of the first picked day to the end of the last picked day (both days included)
+ * - otherwise one of DATE_FILTERS
+ * - a record with NO date or an unreadable date is only inside "All"
+ */
+export const isInRange = (dateValue, startDate, endDate, dateFilter, platform, now = Date.now()) => {
+  const custom = startDate && endDate;
+  const range = custom ? null : getFilterRange(dateFilter, now);
+  if (!custom && !range) return true; // "all"
 
+  const t = toMillis(dateValue);
+  if (t === null) return false;
 
-export const isInRange = (dateValue, startDate, endDate, dateFilter, platform) => {
-    if (!dateValue) return true; // missing dates should pass
-
-    let itemDate = null;
-
-    // Firestore timestamp with seconds
-    if (dateValue?.seconds) {
-        itemDate = new Date(dateValue.seconds * 1000);
-    }
-    // Firestore Timestamp object
-    else if (dateValue?.toDate) {
-        itemDate = dateValue.toDate();
-    }
-    // Plain number (timestamp in ms or s)
-    else if (typeof dateValue === "number") {
-        // heuristic: >1e12 assume ms, else s
-        itemDate = dateValue > 1e12 ? new Date(dateValue) : new Date(dateValue * 1000);
-    }
-    // String or Date
-    else {
-        itemDate = new Date(dateValue);
-    }
-
-    // invalid date fallback
-    if (isNaN(itemDate.getTime())) return false;
-
-    const now = new Date();
-
-    // --- CUSTOM RANGE ---
-    if (startDate && endDate) {
-        const start = new Date(startDate);
-        const end = new Date(endDate);
-        start.setHours(0, 0, 0, 0); // normalize start
-        end.setHours(23, 59, 59, 999); // normalize end
-        return itemDate >= start && itemDate <= end;
-    }
-
-    // --- PRESET FILTERS ---
-    if (dateFilter === "all") return true;
-
-    if (dateFilter === "today") {
-        return (
-            itemDate.getDate() === now.getDate() &&
-            itemDate.getMonth() === now.getMonth() &&
-            itemDate.getFullYear() === now.getFullYear()
-        );
-    }
-
-    // --- LAST X DAYS ---
-    const days = Number(dateFilter);
-    if (!isNaN(days) && days > 0) {
-        const diffDays = (now - itemDate) / (1000 * 60 * 60 * 24);
-        return diffDays <= days;
-    }
-
-    // fallback
-    return true;
+  if (custom) return t >= pickerDayStart(startDate).getTime() && t <= pickerDayEnd(endDate).getTime();
+  const day = pkDay(t);
+  return day >= range.from && day <= range.to;
 };
 
 export const isPlatformMatch = (sale, platform) => {
-    console.log("platform:", platform, typeof platform);
-    console.log(platform)
-    if (!platform || platform === "all" || platform === undefined) return true;
-    return sale?.platform?.toLowerCase() === platform?.toLowerCase();
-}
-
+  if (!platform || platform === "all" || platform === undefined) return true;
+  return sale?.platform?.toLowerCase() === platform?.toLowerCase();
+};

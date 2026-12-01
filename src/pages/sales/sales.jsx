@@ -12,6 +12,9 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import DatePicker from "react-datepicker";
+import PkDatePicker from "../../components/PkDatePicker";
+import { getRelevantDate, isInRange, isRangeValid, DATE_FILTERS } from "../Overview/utils/OverviewDateHelpers";
+import { formatPkDate, pickerDayStart } from "../../utils/pkTime";
 
 import { useSales } from "../../hooks/Sales/useSales";
 import { useDeleteSales } from "../../hooks/Sales/useDeleteSales";
@@ -74,43 +77,6 @@ export default function Sales() {
   const [startDate, endDate] = customRange;
 
 
-  const getDate = (timestamp) => {
-    if (!timestamp) return null;
-
-    if (timestamp?.seconds) {
-      return new Date(timestamp.seconds * 1000);
-    }
-
-    if (timestamp?.toDate) {
-      return timestamp.toDate();
-    }
-
-    return new Date(timestamp);
-  };
-
-
-  const getRelevantDate = (sale) => {
-    const status = sale.orderStatus;
-
-    if (deliveredStatuses.includes(status)) {
-      return getDate(sale.deliveredAt) || getDate(sale.date);
-    }
-
-    if (returnStatuses.includes(status)) {
-      return getDate(sale.returnedAt) || getDate(sale.date);
-    }
-
-    if (inProgressStatuses.includes(status)) {
-      return getDate(sale.inProgressAt) || getDate(sale.date);
-    }
-
-    if (underAttemptStatuses.includes(status)) {
-      return getDate(sale.underAttempt) || getDate(sale.date);
-    }
-
-
-    return getDate(sale.createdAt) || getDate(sale.date);
-  };
 
 
 //   useEffect(() => {
@@ -198,14 +164,7 @@ useEffect(() => {
   start.setMonth(start.getMonth() - 1);
   start.setHours(0, 0, 0, 0);
 
-  const fmt = (d) =>
-    d
-      ? d.toLocaleDateString("en-GB", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-        })
-      : "No Date";
+  const fmt = (d) => formatPkDate(d, "No Date");
 
   // ---- Filter sales in the window ----
   const lastMonthSales = entries.filter((sale) => {
@@ -295,50 +254,8 @@ useEffect(() => {
   // };
 
 
-  const isInRange = (dateValue) => {
-    if (!dateValue) return true;
 
-    let itemDate;
-
-    // Firestore timestamp
-    if (dateValue?.seconds) {
-      itemDate = new Date(dateValue.seconds * 1000);
-    }
-    // Firestore Timestamp object
-    else if (dateValue?.toDate) {
-      itemDate = dateValue.toDate();
-    }
-    // JS Date or string
-    else {
-      itemDate = new Date(dateValue);
-    }
-
-    const now = new Date();
-
-    if (startDate && endDate) {
-      const start = new Date(startDate);
-      const end = new Date(endDate);
-      end.setHours(23, 59, 59, 999);
-      return itemDate >= start && itemDate <= end;
-    }
-
-    if (dateFilter === "all") return true;
-
-    if (dateFilter === "today") {
-      return (
-        itemDate.getDate() === now.getDate() &&
-        itemDate.getMonth() === now.getMonth() &&
-        itemDate.getFullYear() === now.getFullYear()
-      );
-    }
-
-    const days = Number(dateFilter);
-    const diffDays = (now - itemDate) / (1000 * 60 * 60 * 24);
-    return diffDays <= days;
-  };
-
-  const isCustomRangeValid =
-    !startDate || !endDate || new Date(startDate) <= new Date(endDate);
+  const isCustomRangeValid = isRangeValid(startDate, endDate);
 
   // Set entries
   useMemo(() => {
@@ -434,10 +351,10 @@ useEffect(() => {
   // );
 
   const filteredSalesData = filteredData.filter((s) => {
-    if (!isCustomRangeValid) return true;
+    if (!isCustomRangeValid) return false;
 
     const relevantDate = getRelevantDate(s);
-    return isInRange(relevantDate);
+    return isInRange(relevantDate, startDate, endDate, dateFilter);
   }
   );
 
@@ -620,7 +537,7 @@ useEffect(() => {
             <label className="text-xs font-semibold text-gray-700 ml-1">
               Call Date:
             </label>
-            <DatePicker
+            <PkDatePicker
               disabled={!isEditable || isUpdating}
               selected={callDate}
               onChange={handleCallDateChange}
@@ -1022,15 +939,10 @@ useEffect(() => {
       render: (val) => {
         if (!val)
           return <span className="text-slate-400 italic text-xs">No Date</span>;
-        const dateObj = val.toDate ? val.toDate() : new Date(val);
         return (
           <span className="flex items-center gap-2 text-xs text-slate-600 font-bold whitespace-nowrap">
             <CalendarIcon size={12} className="opacity-60" />
-            {dateObj.toLocaleDateString("en-US", {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
-            })}
+            {formatPkDate(val)}
           </span>
         );
       },
@@ -1310,7 +1222,7 @@ Creative Ghar Team`;
 
       <div>
         <div className="flex gap-3 mb-10 flex-wrap items-center ">
-          {["today", "30", "90", "all"].map((f) => (
+          {DATE_FILTERS.map(({ key: f, label }) => (
             <button
               key={f}
               onClick={() => {
@@ -1318,12 +1230,12 @@ Creative Ghar Team`;
                 // setCustomRange({ start: "", end: "" });
                 setCustomRange([null, null]);
               }}
-              className={`px-4 py-2 rounded border font-medium ${dateFilter === f && !customRange.start
+              className={`px-4 py-2 rounded border font-medium ${dateFilter === f && !startDate
                 ? "bg-black text-white"
                 : "bg-gray-100 text-gray-800"
                 }`}
             >
-              {f === "today" ? "Today" : f === "all" ? "All" : `${f} Days`}
+              {label}
             </button>
           ))}
 
@@ -1341,8 +1253,8 @@ Creative Ghar Team`;
 
             {startDate && endDate && (
               <span className="text-sm text-gray-700">
-                {startDate.toLocaleDateString()} →{" "}
-                {endDate.toLocaleDateString()}
+                {formatPkDate(pickerDayStart(startDate))} →{" "}
+                {formatPkDate(pickerDayStart(endDate))}
               </span>
             )}
           </div>

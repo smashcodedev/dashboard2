@@ -1,3 +1,4 @@
+import { formatPkDate } from "../../../utils/pkTime";
 import { CalendarIcon } from "lucide-react";
 
 export const getWebsiteOrderColumns = ({
@@ -17,9 +18,7 @@ export const getWebsiteOrderColumns = ({
         val ? (
           <span className="flex items-center gap-2 text-xs text-slate-600 font-bold whitespace-nowrap">
             <CalendarIcon size={12} />
-            {val.toDate
-              ? val.toDate().toLocaleDateString()
-              : new Date(val).toLocaleDateString()}
+            {formatPkDate(val)}
           </span>
         ) : (
           "-"

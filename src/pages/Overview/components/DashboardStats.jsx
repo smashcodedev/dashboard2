@@ -3,6 +3,7 @@ import DatesController from './DatesController'
 import TopStatsRow from './TopStatsRow'
 import DeliveredShowCase from './DeliveredShowCase'
 import PaymentsCards from './PaymentsCards'
+import { isRangeValid } from '../utils/OverviewDateHelpers';
 import useOverviewCalculations from './../hooks/useOverviewCalculations';
 
 export default function DashboardStats({ setDateFilter, setCustomRange, dateFilter, startDate, endDate, platform, setPlatform, showMarketing, setShowMarketing, showDamage, setShowDamage }) {
@@ -10,8 +11,7 @@ export default function DashboardStats({ setDateFilter, setCustomRange, dateFilt
 
     const { totalToReceive, totalReceived, pendingAmount, inProgressSummary, underProgressSummary, inReturnSummary, summary } = useOverviewCalculations(startDate, endDate, dateFilter, platform, showMarketing, showDamage)
 
-    const isCustomRangeValid =
-        !startDate || !endDate || new Date(startDate) <= new Date(endDate);
+    const isCustomRangeValid = isRangeValid(startDate, endDate);
 
     return (
         <>

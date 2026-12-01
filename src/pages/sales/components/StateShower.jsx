@@ -1,3 +1,4 @@
+import { formatPkDate, formatPkTime } from "../../../utils/pkTime";
 import React from "react";
 
 export default function StateShower({ sale }) {
@@ -9,22 +10,8 @@ export default function StateShower({ sale }) {
 
   const formatNice = (event) => {
     const ts = event?.date || event?.data;
-    if (!ts?.seconds) return "-";
-
-    const date = new Date(ts.seconds * 1000);
-
-    const dayMonth = date.toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "long",
-    });
-
-    const time = date.toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    });
-
-    return `${dayMonth} at ${time}`;
+    if (!ts) return "-";
+    return `${formatPkDate(ts)} at ${formatPkTime(ts)}`;
   };
 
   return (

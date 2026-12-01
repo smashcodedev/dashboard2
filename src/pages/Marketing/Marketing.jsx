@@ -1,3 +1,4 @@
+import { formatPkDate } from "../../utils/pkTime";
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, CheckCircle2, Trash2 } from "lucide-react";
@@ -23,16 +24,7 @@ export default function Marketing() {
     if (marketingData) setEntries(marketingData);
   }, [marketingData]);
 
-  const formatDate = (timestamp) => {
-    if (!timestamp) return "-";
-    try {
-      let d = timestamp;
-      if (typeof timestamp.toDate === "function") d = timestamp.toDate();
-      return new Date(d).toLocaleDateString();
-    } catch {
-      return "-";
-    }
-  };
+  const formatDate = (timestamp) => formatPkDate(timestamp);
 
   const handleDelete = (id) => {
     setEntries((prev) => prev.filter((e) => e.id !== id));

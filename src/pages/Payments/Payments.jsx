@@ -1,3 +1,4 @@
+import { formatPkDate } from "../../utils/pkTime";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { CheckCircle2, Loader2, Pencil, Trash2 } from "lucide-react";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
@@ -182,16 +183,7 @@ export default function Payments() {
     });
   }, [entries]);
 
-  const formatDate = (timestamp) => {
-    if (!timestamp) return "-";
-    try {
-      let d = timestamp;
-      if (typeof timestamp.toDate === "function") d = timestamp.toDate();
-      return new Date(d).toLocaleDateString();
-    } catch {
-      return "-";
-    }
-  };
+  const formatDate = (timestamp) => formatPkDate(timestamp);
 
   const handleSave = async (data) => {
     try {

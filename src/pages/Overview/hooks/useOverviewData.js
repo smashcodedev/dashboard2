@@ -2,6 +2,7 @@ import { useDamag } from "../../../hooks/Damag/useDamag";
 import { useMarketing } from "../../../hooks/Marketing/useMarketing";
 import { usePayments } from "../../../hooks/Payments/usePayments";
 import { useSales } from "../../../hooks/Sales/useSales";
+import { isRangeValid } from "../utils/OverviewDateHelpers";
 import { filteredDamagRaw, filteredMarketingRaw, filteredPaymentsRaw, filteredSalesConfirmRaw, filteredSalesRaw, filteredSalesTotalRaw, inProgressSalesRaw, inReturnSaleRaw, underProgressSalesRaw } from "../utils/OverviewFilteredData";
 
 export const useOverviewData = (startDate, endDate, dateFilter, platform) => {
@@ -10,8 +11,7 @@ export const useOverviewData = (startDate, endDate, dateFilter, platform) => {
     const { Marketing = [], isLoading: marketingLoading } = useMarketing();
     const { Damag = [], isLoading: DamagLoading } = useDamag();
     const isLoading = salesLoading || paymentsLoading || marketingLoading || DamagLoading;
-    const isCustomRangeValid =
-        !startDate || !endDate || new Date(startDate) <= new Date(endDate);
+    const isCustomRangeValid = isRangeValid(startDate, endDate);
     const filteredSales = filteredSalesRaw(Sales, startDate, endDate, dateFilter, isCustomRangeValid, platform)
     const filteredSalesTotal = filteredSalesTotalRaw(Sales, startDate, endDate, dateFilter, isCustomRangeValid, platform)
     const filteredSalesConfirm = filteredSalesConfirmRaw(filteredSalesTotal, platform)

@@ -1,3 +1,4 @@
+import { formatPkDate, pkMonth } from "../../utils/pkTime";
 import { useMemo, useState, useEffect } from "react";
 import { useSales } from "../../hooks/Sales/useSales";
 import { useDamag } from "../../hooks/Damag/useDamag";
@@ -199,10 +200,8 @@ useEffect(() => {
     const d = new Date(v);
     return isNaN(d) ? null : d;
   };
-  const fmt = (d) =>
-    `${String(d.getDate()).padStart(2, "0")} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-  const monthKey = (d) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  const fmt = (d) => formatPkDate(d);
+  const monthKey = (d) => pkMonth(d);
   const monthLabel = (key) => {
     const [y, m] = key.split("-");
     return `${MONTHS[Number(m) - 1]} ${y}`;
@@ -522,11 +521,7 @@ useEffect(() => {
                       <td className="px-4 py-3 text-xs text-slate-500 flex items-center gap-1">
                         <CalendarIcon size={12} className="opacity-60" />
                         {dateObj && !isNaN(dateObj)
-                          ? dateObj.toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })
+                          ? formatPkDate(dateObj)
                           : "—"}
                       </td>
                       <td className="px-4 py-3 text-right font-bold text-red-600">
@@ -596,11 +591,7 @@ useEffect(() => {
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-500 flex items-center gap-1">
                         <CalendarIcon size={12} className="opacity-60" />
-                        {dateObj.toLocaleDateString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
+                        {formatPkDate(dateObj)}
                       </td>
                       <td className="px-4 py-3 text-right font-bold text-red-600">
                         Rs. {Number(d.damageCost).toLocaleString()}

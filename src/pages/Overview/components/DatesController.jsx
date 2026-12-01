@@ -1,10 +1,12 @@
 import DatePicker from "react-datepicker";
+import { DATE_FILTERS } from "../utils/OverviewDateHelpers";
+import { formatPkDate, pickerDayStart } from "../../../utils/pkTime";
 
 export default function DatesController({ setDateFilter, setCustomRange, dateFilter, startDate, endDate, platform, setPlatform, showMarketing, setShowMarketing, showDamage, setShowDamage }) {
     return (
         <>
             <div className="flex gap-3 mb-4 flex-wrap items-center">
-                {["today", "30", "90", "all"].map((f) => (
+                {DATE_FILTERS.map(({ key: f, label }) => (
                     <button
                         key={f}
                         onClick={() => {
@@ -16,7 +18,7 @@ export default function DatesController({ setDateFilter, setCustomRange, dateFil
                             : "bg-gray-100 text-gray-800"
                             }`}
                     >
-                        {f === "today" ? "Today" : f === "all" ? "All" : `${f} Days`}
+                        {label}
                     </button>
                 ))}
 
@@ -34,7 +36,7 @@ export default function DatesController({ setDateFilter, setCustomRange, dateFil
 
                     {startDate && endDate && (
                         <span className="text-sm text-gray-700">
-                            {startDate.toLocaleDateString()} → {endDate.toLocaleDateString()}
+                            {formatPkDate(pickerDayStart(startDate))} → {formatPkDate(pickerDayStart(endDate))}
                         </span>
                     )}
                 </div>

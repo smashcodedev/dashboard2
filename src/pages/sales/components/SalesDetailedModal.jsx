@@ -1,6 +1,7 @@
+import { formatPkDate } from "../../../utils/pkTime";
 import { useEffect, useMemo, useState } from "react";
 import { Pencil, Check, X, Calendar as CalendarIcon, Loader2 } from "lucide-react";
-import DatePicker from "react-datepicker";
+import DatePicker from "../../../components/PkDatePicker";
 import "react-datepicker/dist/react-datepicker.css";
 
 import { useUpdateSales } from "../../../hooks/Sales/useUpdateSales";
@@ -87,11 +88,7 @@ const SalesDetailModal = ({ sale, onClose }) => {
     return new Date(dateVal);
   };
 
-  const formatDateDisplay = (dateObj) => {
-    if (!dateObj) return "-";
-    const d = dateObj.seconds ? new Date(dateObj.seconds * 1000) : new Date(dateObj);
-    return d.toLocaleDateString("en-GB");
-  };
+  const formatDateDisplay = (dateObj) => formatPkDate(dateObj);
 
   const financials = useMemo(() => {
     return calculateSalesValues({
