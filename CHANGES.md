@@ -89,3 +89,23 @@ How to run the tests: `cd audit-tests && npm run test:fixes:pk` (also `:utc`, `:
 **Tests**: `audit-tests/fixes/editsale.emu.test.jsx` (9 tests, emulator + the real sale detail window): name/phone/tracking id edit leaves cost 2,000 and keeps `03009998888` and `00456`; preview numbers above; Keep old cost vs Recalculate saved values; quantity/product cannot keep cost; an edited date is saved as a real date; the money path keeps `00789`/`00012` as text; in the real window a name edit shows no popup, a price edit shows the popup with Rs 2,000 / 2,200 / 7,300, Keep old cost saves price 1,100 with cost 2,000, Cancel saves nothing. All fix tests pass in Pakistan and UTC time; the full scenario is unchanged (417 checks still open in Pakistan time, all on later steps).
 **Risk**: medium (edit paths of the sale window). **Undo**: `git revert` the commit. No data was written by the code change.
 **Found while reading, for the Later list:** the sale detail window shows "payment to receive" and profit with the ad cost subtracted, but the saved values do not subtract it, so the screen and the saved numbers can differ for sales with an Ad ID.
+
+---
+
+## Step 6: cost rules, "Latest price" (P1, D8, P6, P4)
+
+**What changed**
+- **Same-day purchase prices (P1, your decision: Latest price).** A sale now uses the price of the **newest purchase made on or before it, by exact time**. If two purchases have the same moment (date only), the one **saved last** wins, so it is never random. Old sales keep the cost they already have. (`pages/sales/utils/transformCosting.js` now keeps **one entry per purchase** instead of merging purchases per UTC day and letting the oldest win.)
+- A sale saved with **no time** (exactly 12:00 AM Pakistan time) counts as the **end of its day**, so a purchase made later that day applies (`pages/sales/utils/getCostingByDate.js`). If no purchase exists yet, the earliest one is used (as before).
+- The two copies of the cost-table code are now one (`sales/AddSales/utils/transformCosting.js` re-exports it). A purchase with no date or no name is skipped (before it crashed).
+- **Design cost (P6)** uses the same rule. With no Design cost row at all, a **new sale and an edited sale both give 0** (an edited sale used to get a hard-coded Rs 170: `sales/utils/calculateFinancials.js`).
+- **Messages before saving (P4, P6)** in Add Sales (`AddSales.jsx`, new `getCostingWarnings`): a Daraz sale of a product with no commission rate ("The commission will be Rs 0"), no Design cost found for the date, or no purchase price found for the product. You can still press OK to save anyway.
+- Cost lookups no longer depend on the UTC day (D8): everything is by exact time.
+
+**Before and after (your story: 9 AM Rs 200, 6 PM Rs 250, sale on 2 Dec)**
+- Before: Rs 200 (the older one wins); same moment (date only): a coin flip (about 60/40), not decided by the order you typed.
+- After: **Rs 250 in every case and every order**; 6 PM Rs 200 after 9 AM Rs 250 gives Rs 200 (newest, not cheapest); same moment: the one saved last; 11 PM 30 Nov and 1 AM 1 Dec: the 1 AM price. A sale at 7 AM on 1 Dec uses the first purchase of that day (Rs 200), noon Rs 200, 10 PM Rs 250.
+- In my scenario the sale cost/profit checks went from 15 wrong stored values to 1 (the remaining one is the unlisted Daraz product, which now shows the warning).
+
+**Tests**: `audit-tests/fixes/cost.test.js` (15 tests, pass in Pakistan/UTC/New York time); scenario oracle updated to the Latest price rule (`scenario/oracle.js`, assumption A1) and Daraz rule (A2).
+**Risk**: medium (changes the cost of **new** sales only). **Undo**: `git revert` the commit; saved sales were never rewritten.

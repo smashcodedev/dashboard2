@@ -28,7 +28,7 @@
 //   const addtionalCostProfit = additionalCost && additionalCostUsed ? additionalCost - additionalCostUsed :  additionalCost || 0;
 
 //   // const designCost = costing?.designCost * quantity || 170 * quantity;
-//   const designCost = (costing?.designCost || 170) * quantity
+//   const designCost = (costing?.designCost || 0) * quantity
 //   const darazCommissionRate = platform === "daraz" ? 0.175 : 0;
 //   const totalAmount = quantity * salesPrice;
 //   const darazCommission = totalAmount * darazCommissionRate;
@@ -89,7 +89,7 @@ export const calculateSalesValues = ({
   const addtionalCostProfit = additionalCost && additionalCostUsed ? additionalCost - additionalCostUsed : additionalCost || 0;
 
   // ASSUMPTION — flagging this, see note below
-  const designCost = isCrochet ? 0 : (costing?.designCost || 170) * quantity;
+  const designCost = isCrochet ? 0 : (costing?.designCost || 0) * quantity;
 
   const labourCost = isCrochet ? (costing?.labourCost?.[productType] || 0) * quantity : 0;
   const packingCost = isCrochet ? (costing?.packingCost?.[productType] || 0) * quantity : 0;

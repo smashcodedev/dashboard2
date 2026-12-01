@@ -26,7 +26,7 @@ import { addMarketing } from "../../src/api/Marketing/addMarketing.js";
 import { fetchDamag } from "../../src/api/Damag/getDamag.js";
 import { addDamag } from "../../src/api/Damag/addDamag.js";
 import { transformCostingData } from "../../src/pages/sales/AddSales/utils/transformCosting.js";
-import { calculateSalesValues as calcAdd } from "../../src/pages/sales/AddSales/utils/calculateSalesValues.js";
+import { calculateSalesValues as calcAdd, getCostingWarnings } from "../../src/pages/sales/AddSales/utils/calculateSalesValues.js";
 import useOverviewCalculations from "../../src/pages/Overview/hooks/useOverviewCalculations.js";
 import Inventory from "../../src/pages/Inventory/Inventory.jsx";
 import { EVENTS, WINDOWS, NOWS, CARD_PRODUCTS, LONG, DESIGN, ASSUMPTIONS } from "./data.js";
@@ -117,6 +117,8 @@ async function applyEvent(e) {
     }
     case "sale": {
       L.sales.push({ key: e.id, product: e.product, qty: e.qty, price: e.price, platform: e.platform, at: e.at, ...FEES(e), status: "order-confirm" });
+      const warns = getCostingWarnings({ platform: e.platform, productType: e.product, date: e.at, costingConfig: await costingConfig(), isSelf: e.platform === "self" });
+      rec("warning", `${e.id} message before saving`, ["S4", "S13"].includes(e.id) ? "warned" : "none", warns.length ? "warned" : "none", "A2", warns.join(" | "));
       const r = await createSaleLikeAddSales(e); ids[e.id] = r.id;
       const d = await sdoc(r.id); const x = saleFigures(L, L.sales.at(-1));
       ["totalAmount", "productCost", "designCost", "darazCommission", "paymentToReceive", "netProfit"].forEach((k) => rec("sale-doc", `${e.id}.${k}`, +x[k].toFixed(2), d?.[k], "A1/A2", e.note || ""));

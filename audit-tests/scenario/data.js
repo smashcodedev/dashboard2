@@ -9,8 +9,8 @@ export const CARD_PRODUCTS = [DF, SF, TH, WM, MM, SM]; // the only products the 
 
 // Business rules the oracle assumes (state of knowledge: NOT confirmed by the owner). Each mismatch cites an id.
 export const ASSUMPTIONS = {
-  A1: "Costing: a sale uses the unit cost of the latest purchase whose PAKISTAN calendar day is <= the sale's Pakistan day. If none exists yet, the earliest purchase cost is used.",
-  A2: "Daraz commission is 17.5% for every product sold on Daraz (the app only knows rates for 9 named products, 0 for others).",
+  A1: "Latest price (your decision, 1 Dec 2026): a sale uses the NEWEST purchase made on or before it, by exact time; a sale saved with no time counts as the end of its day; same moment: the one entered last wins; if no purchase exists yet, the earliest one is used.",
+  A2: "Daraz commission is 17.5% for the 3 listed mugs. A Daraz product with no listed rate gets 0% (you decided: warn before saving, then let the user continue).",
   A3: "A returned parcel in Fine condition goes back on the shelf for every product (the app only does this for Thermocol).",
   A4: "A Declined (refused) parcel comes back to the shelf; a 'broken' one does not.",
   A5: "Reattempt + damage consumes the product twice (same as the app).",

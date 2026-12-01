@@ -1,12 +1,18 @@
+import { toMillis, pkParts, endOfPkDay } from "../../../utils/pkTime";
+
+// A sale saved with no time (exactly 12:00 AM Pakistan time) counts as the END of that day, so a purchase made later that day applies.
+const costingMoment = (d) => {
+  const p = pkParts(d);
+  return p && p.h === 0 && p.mi === 0 && p.s === 0 && p.ms === 0 ? endOfPkDay(p.y, p.m, p.d) : d;
+};
+
 export const getCostingByDate = (orderDate, costingConfig = []) => {
   const EMPTY_COSTING = { products: {} };
 
   if (!orderDate) return EMPTY_COSTING;
-  const date =
-    orderDate?.toDate instanceof Function
-      ? orderDate.toDate()
-      : new Date(orderDate);
-  if (isNaN(date)) return EMPTY_COSTING;
+  const ms = toMillis(orderDate);
+  if (ms === null) return EMPTY_COSTING;
+  const date = costingMoment(new Date(ms));
 
   if (!Array.isArray(costingConfig) || costingConfig.length === 0) {
     return EMPTY_COSTING;

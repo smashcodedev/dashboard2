@@ -17,21 +17,28 @@ const INPROG = ["In-Progress", "Reattempt-In-Progress"];
 const UNDER = ["order-confirm", "design-done", "Pasting", "Packed", "Pasted", "Printed"];
 const DAMAGE_STATUSES = ["Reattempt-In-Progress", "Reattempt-Delivered", "Reattempt Returned"];
 
-export function unitCost(ledger, product, day) {
-  const bs = ledger.buys.filter((b) => !b.deleted && norm(b.product) === norm(product) && !b.adjustment);
+// "Latest price" (decided 1 Dec 2026): a sale uses the NEWEST purchase made on or before it, by exact time. A sale saved with no time
+// (exactly 12:00 AM Pakistan time) counts as the end of its day. Same moment: the purchase entered last wins. No earlier purchase: the earliest one.
+const DAY_MS = 86400000, PK_MS = 5 * 3600 * 1000;
+export function unitCost(ledger, product, saleAt) {
+  const bs = ledger.buys.map((b, i) => ({ b, i })).filter(({ b }) => !b.deleted && norm(b.product) === norm(product) && !b.adjustment);
   if (!bs.length) return 0;
-  const eligible = bs.filter((b) => pkDay(b.at) <= day).sort((a, b) => a.at - b.at);
-  if (eligible.length) return eligible[eligible.length - 1].cost; // A1
-  return [...bs].sort((a, b) => a.at - b.at)[0].cost; // A1 fallback
+  const t = saleAt.getTime();
+  const q = (t + PK_MS) % DAY_MS === 0 ? t + DAY_MS - 1 : t;
+  const order = (x, y) => x.b.at - y.b.at || x.i - y.i;
+  const eligible = bs.filter(({ b }) => b.at.getTime() <= q).sort(order);
+  return (eligible.length ? eligible[eligible.length - 1] : [...bs].sort(order)[0]).b.cost;
 }
 
+// products the app has a Daraz commission rate for (unlisted products get 0% but the user is warned before saving)
+const LISTED_RATES = { "magic mug": 0.175, "simple mug": 0.175, "window mug": 0.175 };
+
 export function saleFigures(ledger, s) {
-  const day = pkDay(s.at);
-  const totalAmount = s.qty * s.price;
-  const darazCommission = s.platform === "daraz" ? totalAmount * 0.175 : 0; // A2
+    const totalAmount = s.qty * s.price;
+  const darazCommission = s.platform === "daraz" ? totalAmount * (norm(s.product) in LISTED_RATES ? LISTED_RATES[norm(s.product)] : 0) : 0; // A2
   const paymentToReceive = totalAmount - darazCommission - (s.handleFee || 0) - (s.paymentFee || 0) - (s.freeShipping || 0) - (s.tax || 0);
-  const productCost = s.qty * unitCost(ledger, s.product, day);
-  const designCost = s.qty * unitCost(ledger, DESIGN, day);
+  const productCost = s.qty * unitCost(ledger, s.product, s.at);
+  const designCost = s.qty * unitCost(ledger, DESIGN, s.at);
   return { totalAmount, darazCommission, paymentToReceive, productCost, designCost, netProfit: paymentToReceive - productCost - designCost };
 }
 

@@ -1,29 +1,32 @@
+import { toMillis } from "../../../utils/pkTime";
+
+/**
+ * Turns your Inventory purchases into the cost table used when a sale is saved.
+ * ONE entry per purchase, with its exact time, sorted oldest to newest. The sale then uses the NEWEST purchase
+ * made on or before it ("Latest price"). Two purchases at the same moment: the one saved last wins, so the
+ * answer is never random. (Before, purchases were merged per UTC day and the OLDEST of the day won.)
+ *
+ * Each input item: { id, product, cost, effectiveFrom (the purchase date), createdAt }.
+ */
 export const transformCostingData = (costingData) => {
   if (!costingData || !costingData.length) return [];
 
-  const grouped = {};
+  const rows = costingData
+    .map((item, index) => ({ item, index, t: toMillis(item?.effectiveFrom), c: toMillis(item?.createdAt) }))
+    .filter((r) => r.t !== null && r.item?.product); // a purchase without a date or name cannot give a price
 
-  costingData.forEach((item) => {
-    // Convert Firestore timestamp to JS Date string "YYYY-MM-DD"
-    const date = new Date(item.effectiveFrom.seconds * 1000)
-      .toISOString()
-      .split("T")[0];
-
-    if (!grouped[date]) {
-      grouped[date] = { effectiveFrom: date, products: {} };
-    }
-
-    if (item.product === "Design cost") {
-      grouped[date].designCost = Number(item.cost);
-    } else if (item.product === "Daraz commission") {
-      grouped[date].darazCommission = item.cost;
-    } else {
-      grouped[date].products[item.product] = Number(item.cost);
-    }
-  });
-
-  // Return sorted array by effectiveFrom
-  return Object.values(grouped).sort(
-    (a, b) => new Date(a.effectiveFrom) - new Date(b.effectiveFrom)
+  rows.sort(
+    (a, b) =>
+      a.t - b.t ||
+      (a.c ?? 0) - (b.c ?? 0) ||
+      String(a.item.id ?? "").localeCompare(String(b.item.id ?? "")) ||
+      a.index - b.index
   );
+
+  return rows.map(({ item, t }) => {
+    const effectiveFrom = new Date(t);
+    if (item.product === "Design cost") return { effectiveFrom, products: {}, designCost: Number(item.cost) };
+    if (item.product === "Daraz commission") return { effectiveFrom, products: {}, darazCommission: item.cost };
+    return { effectiveFrom, products: { [item.product]: Number(item.cost) } };
+  });
 };

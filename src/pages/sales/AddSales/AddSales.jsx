@@ -7,7 +7,7 @@ import toast from "react-hot-toast";
 import { useAddSales } from "../../../hooks/Sales/useAddSales";
 import { useInventory } from "../../../hooks/Inventory/useInventory";
 import { transformCostingData } from "./utils/transformCosting";
-import { calculateSalesValues } from "./utils/calculateSalesValues";
+import { calculateSalesValues, getCostingWarnings } from "./utils/calculateSalesValues";
 import salesFields from "./config/salesFormConfig";
 import { DynamicForm } from "./form/DynamicForm";
 
@@ -231,7 +231,14 @@ export default function AddSales() {
      SUBMIT
   =============================== */
   const onSubmit = (data) => {
-    console.log("FINAL SUBMIT DATA:", data);
+    const warnings = getCostingWarnings({
+      platform: data.platform,
+      productType: data.productType,
+      date: data.date,
+      costingConfig: COSTING_CONFIG,
+      isSelf: data.platform === "self",
+    });
+    if (warnings.length && !window.confirm(warnings.join(" ") + " Save anyway?")) return;
 
     const dataWithHistoryi = {
       ...data,

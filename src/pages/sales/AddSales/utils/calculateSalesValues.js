@@ -18,6 +18,20 @@ export const COMMISSION_RATES = {
 // fallback if a product isn't in the table yet — avoids NaN/undefined math
 export const DEFAULT_COMMISSION_RATE = 0;
 
+/** Messages to show BEFORE saving a sale when a number will silently be 0. */
+export const getCostingWarnings = ({ platform, productType, date, costingConfig, isSelf = false }) => {
+  const warnings = [];
+  if (platform === "daraz" && COMMISSION_RATES[productType] === undefined) {
+    warnings.push(`There is no Daraz commission rate for "${productType}". The commission will be Rs 0.`);
+  }
+  if (!isSelf && !String(productType || "").startsWith("Crochet")) {
+    const costing = getCostingByDate(date, [...(costingConfig || []), CROCHET_STATIC_CONFIG]);
+    if (!costing?.designCost) warnings.push("No Design cost was found in Inventory for this date. The design cost will be Rs 0.");
+    if (productType && costing?.products?.[productType] === undefined) warnings.push(`No purchase price was found in Inventory for "${productType}". The product cost will be Rs 0.`);
+  }
+  return warnings;
+};
+
 export const calculateSalesValues = ({
   quantity,
   salesPrice,
