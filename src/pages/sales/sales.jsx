@@ -79,152 +79,152 @@ export default function Sales() {
 
 
 
-//   useEffect(() => {
-//   if (!entries || entries.length === 0) return;
+  //   useEffect(() => {
+  //   if (!entries || entries.length === 0) return;
 
-//   // ---- Last month window (rolling: same day last month -> today) ----
-//   const end = new Date();
-//   end.setHours(23, 59, 59, 999);
+  //   // ---- Last month window (rolling: same day last month -> today) ----
+  //   const end = new Date();
+  //   end.setHours(23, 59, 59, 999);
 
-//   const start = new Date();
-//   start.setMonth(start.getMonth() - 1);
-//   start.setHours(0, 0, 0, 0);
+  //   const start = new Date();
+  //   start.setMonth(start.getMonth() - 1);
+  //   start.setHours(0, 0, 0, 0);
 
-//   const fmt = (d) =>
-//     d
-//       ? d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })
-//       : "No Date";
+  //   const fmt = (d) =>
+  //     d
+  //       ? d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })
+  //       : "No Date";
 
-//   // ---- Keep only sales in the window (uses the same date logic as your filter) ----
-//   const lastMonthSales = entries.filter((sale) => {
-//     const d = getRelevantDate(sale);
-//     return d && d >= start && d <= end;
-//   });
+  //   // ---- Keep only sales in the window (uses the same date logic as your filter) ----
+  //   const lastMonthSales = entries.filter((sale) => {
+  //     const d = getRelevantDate(sale);
+  //     return d && d >= start && d <= end;
+  //   });
 
-//   // ---- Group: productType -> orderStatus -> [sales] ----
-//   const grouped = {};
-//   lastMonthSales.forEach((sale) => {
-//     const product = sale.productType || "Unknown Product";
-//     const status = sale.orderStatus || "No Status";
-//     grouped[product] ??= {};
-//     grouped[product][status] ??= [];
-//     grouped[product][status].push(sale);
-//   });
+  //   // ---- Group: productType -> orderStatus -> [sales] ----
+  //   const grouped = {};
+  //   lastMonthSales.forEach((sale) => {
+  //     const product = sale.productType || "Unknown Product";
+  //     const status = sale.orderStatus || "No Status";
+  //     grouped[product] ??= {};
+  //     grouped[product][status] ??= [];
+  //     grouped[product][status].push(sale);
+  //   });
 
-//   // ---- Print ----
-//   console.log(
-//     `%cShowing last month: ${fmt(start)} to ${fmt(end)} (${lastMonthSales.length} sales)`,
-//     "font-weight:bold;font-size:14px;color:#2563eb",
-//   );
-//   console.group("All products sorted");
+  //   // ---- Print ----
+  //   console.log(
+  //     `%cShowing last month: ${fmt(start)} to ${fmt(end)} (${lastMonthSales.length} sales)`,
+  //     "font-weight:bold;font-size:14px;color:#2563eb",
+  //   );
+  //   console.group("All products sorted");
 
-//   Object.keys(grouped)
-//     .sort((a, b) => a.localeCompare(b))
-//     .forEach((product) => {
-//       const statuses = grouped[product];
-//       const totalQty = Object.values(statuses)
-//         .flat()
-//         .reduce((sum, s) => sum + (Number(s.quantity) || 0), 0);
+  //   Object.keys(grouped)
+  //     .sort((a, b) => a.localeCompare(b))
+  //     .forEach((product) => {
+  //       const statuses = grouped[product];
+  //       const totalQty = Object.values(statuses)
+  //         .flat()
+  //         .reduce((sum, s) => sum + (Number(s.quantity) || 0), 0);
 
-//       console.group(`${product} (total qty: ${totalQty})`);
+  //       console.group(`${product} (total qty: ${totalQty})`);
 
-//       Object.keys(statuses)
-//         .sort((a, b) => a.localeCompare(b))
-//         .forEach((status) => {
-//           const sales = statuses[status];
-//           const statusQty = sales.reduce(
-//             (sum, s) => sum + (Number(s.quantity) || 0),
-//             0,
-//           );
+  //       Object.keys(statuses)
+  //         .sort((a, b) => a.localeCompare(b))
+  //         .forEach((status) => {
+  //           const sales = statuses[status];
+  //           const statusQty = sales.reduce(
+  //             (sum, s) => sum + (Number(s.quantity) || 0),
+  //             0,
+  //           );
 
-//           console.group(`${status}: ${sales.length} orders, qty ${statusQty}`);
-//           sales.forEach((s) => {
-//             console.log(
-//               `qty: ${s.quantity} | date: ${fmt(getRelevantDate(s))} | status: ${s.orderStatus} | id: ${s.id} | tracking: ${s.trackingId} | customer: ${s.customerName} | product: ${s.productType}`,
-//             );
-//           });
-//           console.groupEnd();
-//         });
+  //           console.group(`${status}: ${sales.length} orders, qty ${statusQty}`);
+  //           sales.forEach((s) => {
+  //             console.log(
+  //               `qty: ${s.quantity} | date: ${fmt(getRelevantDate(s))} | status: ${s.orderStatus} | id: ${s.id} | tracking: ${s.trackingId} | customer: ${s.customerName} | product: ${s.productType}`,
+  //             );
+  //           });
+  //           console.groupEnd();
+  //         });
 
-//       console.groupEnd();
-//     });
+  //       console.groupEnd();
+  //     });
 
-//   console.groupEnd();
-// }, [entries]);
+  //   console.groupEnd();
+  // }, [entries]);
 
 
-useEffect(() => {
-  if (!entries || entries.length === 0) return;
+  useEffect(() => {
+    if (!entries || entries.length === 0) return;
 
-  // ---- Last month window (rolling: same day last month -> today) ----
-  const end = new Date();
-  end.setHours(23, 59, 59, 999);
+    // ---- Last month window (rolling: same day last month -> today) ----
+    const end = new Date();
+    end.setHours(23, 59, 59, 999);
 
-  const start = new Date();
-  start.setMonth(start.getMonth() - 1);
-  start.setHours(0, 0, 0, 0);
+    const start = new Date();
+    start.setMonth(start.getMonth() - 1);
+    start.setHours(0, 0, 0, 0);
 
-  const fmt = (d) => formatPkDate(d, "No Date");
+    const fmt = (d) => formatPkDate(d, "No Date");
 
-  // ---- Filter sales in the window ----
-  const lastMonthSales = entries.filter((sale) => {
-    const d = getRelevantDate(sale);
-    return d && d >= start && d <= end;
-  });
-
-  // ---- Group: productType -> orderStatus -> [sales] ----
-  const grouped = {};
-  lastMonthSales.forEach((sale) => {
-    const product = sale.productType || "Unknown Product";
-    const status = sale.orderStatus || "No Status";
-    grouped[product] ??= {};
-    grouped[product][status] ??= [];
-    grouped[product][status].push(sale);
-  });
-
-  // ---- Build one text block ----
-  const lines = [];
-  lines.push("===== SALES REPORT START =====");
-  lines.push(
-    `Showing last month: ${fmt(start)} to ${fmt(end)} | Total sales: ${lastMonthSales.length}`,
-  );
-  lines.push("");
-
-  Object.keys(grouped)
-    .sort((a, b) => a.localeCompare(b))
-    .forEach((product) => {
-      const statuses = grouped[product];
-      const totalQty = Object.values(statuses)
-        .flat()
-        .reduce((sum, s) => sum + (Number(s.quantity) || 0), 0);
-
-      lines.push(`PRODUCT: ${product} (total qty: ${totalQty})`);
-
-      Object.keys(statuses)
-        .sort((a, b) => a.localeCompare(b))
-        .forEach((status) => {
-          const sales = statuses[status];
-          const statusQty = sales.reduce(
-            (sum, s) => sum + (Number(s.quantity) || 0),
-            0,
-          );
-
-          lines.push(`  STATUS: ${status} (${sales.length} orders, qty ${statusQty})`);
-
-          sales.forEach((s) => {
-            lines.push(
-              `    - qty: ${s.quantity} | date: ${fmt(getRelevantDate(s))} | status: ${s.orderStatus} | id: ${s.id} | tracking: ${s.trackingId} | customer: ${s.customerName} | product: ${s.productType}`,
-            );
-          });
-        });
-
-      lines.push("");
+    // ---- Filter sales in the window ----
+    const lastMonthSales = entries.filter((sale) => {
+      const d = getRelevantDate(sale);
+      return d && d >= start && d <= end;
     });
 
-  lines.push("===== SALES REPORT END =====");
+    // ---- Group: productType -> orderStatus -> [sales] ----
+    const grouped = {};
+    lastMonthSales.forEach((sale) => {
+      const product = sale.productType || "Unknown Product";
+      const status = sale.orderStatus || "No Status";
+      grouped[product] ??= {};
+      grouped[product][status] ??= [];
+      grouped[product][status].push(sale);
+    });
 
-  console.log(lines.join("\n"));
-}, [entries]);
+    // ---- Build one text block ----
+    const lines = [];
+    lines.push("===== SALES REPORT START =====");
+    lines.push(
+      `Showing last month: ${fmt(start)} to ${fmt(end)} | Total sales: ${lastMonthSales.length}`,
+    );
+    lines.push("");
+
+    Object.keys(grouped)
+      .sort((a, b) => a.localeCompare(b))
+      .forEach((product) => {
+        const statuses = grouped[product];
+        const totalQty = Object.values(statuses)
+          .flat()
+          .reduce((sum, s) => sum + (Number(s.quantity) || 0), 0);
+
+        lines.push(`PRODUCT: ${product} (total qty: ${totalQty})`);
+
+        Object.keys(statuses)
+          .sort((a, b) => a.localeCompare(b))
+          .forEach((status) => {
+            const sales = statuses[status];
+            const statusQty = sales.reduce(
+              (sum, s) => sum + (Number(s.quantity) || 0),
+              0,
+            );
+
+            lines.push(`  STATUS: ${status} (${sales.length} orders, qty ${statusQty})`);
+
+            sales.forEach((s) => {
+              lines.push(
+                `    - qty: ${s.quantity} | date: ${fmt(getRelevantDate(s))} | status: ${s.orderStatus} | id: ${s.id} | tracking: ${s.trackingId} | customer: ${s.customerName} | product: ${s.productType}`,
+              );
+            });
+          });
+
+        lines.push("");
+      });
+
+    lines.push("===== SALES REPORT END =====");
+
+    console.log(lines.join("\n"));
+  }, [entries]);
 
   // const isInRange = (timestamp) => {
   //   if (!timestamp?.seconds) return true;
@@ -992,7 +992,7 @@ useEffect(() => {
       ),
     },
 
-    
+
 
     {
       label: "Manager Action",
@@ -1046,7 +1046,7 @@ useEffect(() => {
       key: "paymentStatus",
     },
 
-    
+
     { label: "Platform", key: "platform" },
 
     {
@@ -1202,7 +1202,7 @@ Creative Ghar Team`;
             </select>
           </div>
 
-          {/* <div className="flex flex-col">
+          <div className="flex flex-col">
             <p className="text-slate-600 mb-2 ml-2">Salemans:</p>
             <select
               value={saleManFilter}
@@ -1216,7 +1216,7 @@ Creative Ghar Team`;
                 </option>
               ))}
             </select>
-          </div> */}
+          </div>
         </div>
       </div>
 
