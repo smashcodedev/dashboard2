@@ -16,9 +16,11 @@
     "test:fixes:utc": "cross-env TZ=UTC vitest run fixes",
     "test:fixes:ny": "cross-env TZ=America/New_York vitest run fixes",
     "test:legacy": "vitest run date.audit.test.js stock.audit.test.js",
-    "test:fixes:emu": "firebase emulators:exec --only firestore --project demo-audit \"vitest run --config vitest.emu.config.js\""
+    "test:fixes:emu": "firebase emulators:exec --only firestore --project demo-audit \"vitest run --config vitest.emu.config.js\"",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-audit \"vitest run --config vitest.rules.config.js\""
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "cross-env": "^7.0.3",

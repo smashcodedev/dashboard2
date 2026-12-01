@@ -128,3 +128,25 @@ How to run the tests: `cd audit-tests && npm run test:fixes:pk` (also `:utc`, `:
 **Tests**: `audit-tests/fixes/website.test.js` (12, pure) and `duplicates.emu.test.js` (8, emulator): two saves at the same moment give ONE sale; a retry is refused; a different product, quantity or price on the same order id is allowed; both website lines are saved together; the same website order twice saves nothing the second time; if line 2 already exists nothing is saved (all or nothing); possible-duplicate rules. The scenario's website (W1, W1dup) and double-click (S18) steps now pass. All fix tests pass in Pakistan, UTC and New York time.
 **Risk**: medium (changes how new sales are numbered in the database: dashboard sales with an order id now get a fixed id instead of a random one; old sales are untouched). Two sales with the same order id, product, quantity and price are no longer possible; change the price or quantity, or edit the existing sale.
 **Undo**: `git revert` the commit. Sales already saved keep working (their ids are just text).
+
+---
+
+## Step 8a: security rules (DRAFT, not published) (found while preparing the Stock History)
+
+**What I found in your pasted rules (urgent, seen in the text you sent):** the rules are Firebase's "test mode": `allow read, write: if request.time < timestamp.date(2026, 12, 30)`.
+- **Anyone** who has your app's public Firebase settings (they are inside the website/dashboard code that browsers download) can **read, change and delete all your data** (sales with customer names, phones, addresses; purchases; payments) until then. I have no way to tell if anyone did.
+- **On 30 Dec 2026 (29 days from today) every request is refused: the dashboard and the website orders would stop working completely** until new rules are published.
+
+**What I added (nothing is published, nothing was changed in Firebase)**
+- `firestore.rules` (repo root): a full replacement.
+  - Dashboard data (`sales`, `inventory`, `things`, `assests`, `marketing`, `payments`, `damag`, `costing`): only a signed-in user whose profile (`users/<id>`) says `role = admin`, which is the same check the dashboard login already does in the browser (`AdminRoute`).
+  - `users`: you can read your own profile; nobody can change a profile from the app (no promoting yourself).
+  - `ordersFromWebsite`: the public website may **create** an order (it must have a list of 1 to 30 products); only admins can read, change or delete orders.
+  - `stockMovements` (for the Stock History): admins can **add** a line; nobody can change or delete one; the line must carry your own id, the server's time, numbers that add up (before + change = after), and a reason of at least 3 letters for manual changes.
+  - Any collection not on the list is closed.
+- `audit-tests/fixes/rules.rules.test.js`: 22 tests on the emulator against the real file (`npm run test:rules`): not logged in = refused everywhere; a signed-in non-admin = refused; admin = allowed on the 8 dashboard collections and refused on unknown ones; profiles; website order create/read rules; Stock History add-only rules.
+- A copy of your current rules is saved in `D:\ecommerce\private-data\firestore-rules-BEFORE.txt` (to put back if ever needed).
+
+**Not verified (I cannot see your website):** (1) that the website saves orders straight from the browser into this Firebase project (the draft allows that, no login needed); (2) that the website does **not read** anything else from this database. Any collection the dashboard code does not use is closed by these rules, so a website that reads, for example, a `products` collection would stop working. Check the list of collections in Firebase console, Firestore, Data tab, before publishing.
+**Risk**: medium: wrong rules can lock the dashboard or the website. That is why I only wrote and tested them; you publish them after the check above.
+**Undo**: paste `firestore-rules-BEFORE.txt` back in the Rules tab (it expires on 30 Dec 2026, so change that date if you need more time).

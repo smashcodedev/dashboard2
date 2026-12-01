@@ -1,0 +1,69 @@
+rules_version = '2';
+
+// DRAFT, tested on the emulator (audit-tests/fixes/rules.emu.test.js). NOT published yet.
+// Replaces the open "test mode" rules, which expire on 30 Dec 2026 and let anyone with the app's public
+// Firebase settings read, change and delete ALL data.
+//
+// Who can do what:
+//  - dashboard collections: only signed-in users whose profile (users/<their id>) says role = "admin"
+//  - users: a signed-in user can read their own profile; nobody can change profiles from the app
+//  - ordersFromWebsite: the public website can CREATE an order (it must have a list of products);
+//    only admins can read, change or delete orders
+//  - stockMovements (Stock History): admins can ADD a line; nobody can change or delete a line
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Profiles: read your own (the app reads it after login to check the role). No writes from the app.
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Website orders
+    function validWebsiteOrder() {
+      return request.resource.data.products is list
+        && request.resource.data.products.size() > 0
+        && request.resource.data.products.size() <= 30;
+    }
+    match /ordersFromWebsite/{orderId} {
+      allow create: if validWebsiteOrder();
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Stock History: add-only, with the rules for a trustworthy line
+    function validMovement() {
+      let d = request.resource.data;
+      return d.userId == request.auth.uid
+        && d.createdAt == request.time
+        && d.type is string
+        && d.product is string
+        && d.qtyChange is number
+        && d.before is number
+        && d.after is number
+        && d.after == d.before + d.qtyChange
+        && (!(d.type in ['adjustment', 'damage', 'count', 'correction', 'cancel', 'write-off'])
+            || (d.reason is string && d.reason.size() >= 3));
+    }
+    match /stockMovements/{lineId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && validMovement();
+      allow update, delete: if false;
+    }
+
+    // Everything else the dashboard uses: admins only
+    match /{collectionName}/{docId} {
+      allow read, write: if isAdmin()
+        && collectionName in ['sales', 'inventory', 'things', 'assests', 'marketing', 'payments', 'damag', 'costing'];
+    }
+  }
+}
