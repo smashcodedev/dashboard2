@@ -5,6 +5,9 @@ import DatePicker from "../../../components/PkDatePicker";
 import "react-datepicker/dist/react-datepicker.css";
 
 import { useUpdateSales } from "../../../hooks/Sales/useUpdateSales";
+import { useUpdateSaleSimple } from "../../../hooks/Sales/useUpdateSalesSimple";
+import { isMoneyField, previewSaleChange, previewDiffers } from "../../../api/Sales/buildSaleUpdate";
+import SaleChangePopup from "./SaleChangePopup";
 import { useInventory } from "../../../hooks/Inventory/useInventory";
 import { transformCostingData } from "../utils/transformCosting";
 import { calculateSalesValues } from "../utils/calculateFinancials";
@@ -70,7 +73,10 @@ const SalesDetailModal = ({ sale, onClose }) => {
     return transformCostingData(generatedCosting);
   }, [Inventory]);
 
-  const { updateSales, isLoading: isUpdating } = useUpdateSales();
+  const { updateSalesAsync, isLoading: isUpdatingMoney } = useUpdateSales();
+  const { updateSaleAsync, isLoading: isUpdatingSimple } = useUpdateSaleSimple();
+  const isUpdating = isUpdatingMoney || isUpdatingSimple;
+  const [pendingChange, setPendingChange] = useState(null);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -114,98 +120,45 @@ const SalesDetailModal = ({ sale, onClose }) => {
     return formData[field.name] ?? "-";
   };
 
+  const currentSale = () => saleById || sale;
+
   const saveField = async (field) => {
     if (!field || field.type === "computed" || field.disabled) return;
     try {
       if (field.type === "image" && tempFiles.length > 0) {
         setIsUploading(true);
         const links = await Promise.all(tempFiles.map((f) => uploadImage(f)));
-        await updateSales({
-          data: { saleId: sale.id, [field.name]: links },
-          COSTING_CONFIG,
-        });
+        await updateSaleAsync({ saleId: sale.id, [field.name]: links }); // images never change the money
         setFormData((prev) => ({ ...prev, [field.name]: links }));
         setTempFiles([]);
       }
       else if (field.name === "orderStatus") {
         const newStatus = formData[field.name];
-
-        const DELIVERED_STATUSES = [
-          "Delivered",
-          "Reattempt-Delivered"
-        ];
-
-        const RETURN_STATUSES = [
-          "Return",
-          "Reattempt Returned",
-          "Declined",
-          "broken"
-        ];
-
-        const INPROGRESS_STATUSES = [
-          "In-Progress",
-          "Reattempt-In-Progress"
-        ];
-
-        const underAttemptStatuses = [
-          "order-confirm",
-          "design-done",
-          "Pasting",
-          "Packed",
-          "Pasted",
-          "Printed",
-        ];
-
-        const now = new Date()
-
+        const now = new Date();
         const updatePayload = {
-          orderStatus: newStatus
-        }
-
-        const historyEntry = {
-          status: newStatus,
-          date: now
+          orderStatus: newStatus,
+          statusHistory: [...(saleById?.statusHistory || []), { status: newStatus, date: now }],
         };
-
-
-        updatePayload.statusHistory = [
-          ...(saleById.statusHistory || []),
-          historyEntry
-        ];
-
-
-        // const currentStatus = sale.orderStatus;
-
-        if (DELIVERED_STATUSES.includes(newStatus)) {
-          updatePayload.deliveredAt = now;
+        if (["Delivered", "Reattempt-Delivered"].includes(newStatus)) updatePayload.deliveredAt = now;
+        if (["Return", "Reattempt Returned", "Declined", "broken"].includes(newStatus)) updatePayload.returnedAt = now;
+        if (["In-Progress", "Reattempt-In-Progress"].includes(newStatus)) updatePayload.inProgressAt = now;
+        if (["order-confirm", "design-done", "Pasting", "Packed", "Pasted", "Printed"].includes(newStatus)) updatePayload.underAttempt = now;
+        // a status change never recalculates the cost
+        await updateSaleAsync({ saleId: sale.id, ...updatePayload });
+      }
+      else if (isMoneyField(field.name)) {
+        // this field changes the sale's money: show what would be saved and let the user choose
+        const value = formData[field.name];
+        const preview = previewSaleChange(currentSale(), { [field.name]: value }, COSTING_CONFIG);
+        if (previewDiffers(preview)) {
+          setPendingChange({ field, value, preview });
+          return;
         }
-
-        if (RETURN_STATUSES.includes(newStatus)) {
-          updatePayload.returnedAt = now;
-        }
-
-        if (INPROGRESS_STATUSES.includes(newStatus)) {
-          updatePayload.inProgressAt = now;
-        }
-
-        if (underAttemptStatuses.includes(newStatus)) {
-          updatePayload.underAttempt = now;
-        }
-
-        console.log("updatePayload")
-        console.log(updatePayload)
-
-        await updateSales({
-          data: { saleId: sale.id, ...updatePayload },
-          COSTING_CONFIG
-        })
+        await updateSalesAsync({ data: { saleId: sale.id, [field.name]: value }, COSTING_CONFIG });
       }
       else {
-        const value = formData[field.name];
-        await updateSales({
-          data: { saleId: sale.id, [field.name]: value },
-          COSTING_CONFIG,
-        });
+        // names, phone, city, notes, tracking id ...: saved as typed, cost and profit are not touched
+        await updateSaleAsync({ saleId: sale.id, [field.name]: formData[field.name] });
       }
       setEditField(null);
     } catch (err) {
@@ -217,6 +170,27 @@ const SalesDetailModal = ({ sale, onClose }) => {
     } finally {
       setIsUploading(false);
     }
+  };
+
+  const finishPending = async (keepCost) => {
+    const p = pendingChange;
+    setPendingChange(null);
+    try {
+      await updateSalesAsync({ data: { saleId: sale.id, [p.field.name]: p.value, keepCost }, COSTING_CONFIG });
+      setEditField(null);
+    } catch (err) {
+      console.error(err);
+      alert("Failed to save. Try again!");
+      setFormData((prev) => ({ ...prev, [p.field.name]: sale[p.field.name] }));
+      setEditField(null);
+    }
+  };
+
+  const cancelPending = () => {
+    const p = pendingChange;
+    setPendingChange(null);
+    setFormData((prev) => ({ ...prev, [p.field.name]: currentSale()[p.field.name] }));
+    setEditField(null);
   };
 
   const renderField = (field) => {
@@ -419,6 +393,15 @@ const SalesDetailModal = ({ sale, onClose }) => {
 
   return (
     <div className="px-1 bg-gray-50">
+      {pendingChange && (
+        <SaleChangePopup
+          fieldLabel={pendingChange.field.label || pendingChange.field.name}
+          preview={pendingChange.preview}
+          onKeep={() => finishPending(true)}
+          onRecalc={() => finishPending(false)}
+          onCancel={cancelPending}
+        />
+      )}
       {websiteFields.map((section) => (
         <div key={section.section} className="mb-6">
           <h2 className="text-sm font-bold uppercase text-slate-600 mb-2">

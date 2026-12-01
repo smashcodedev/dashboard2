@@ -4,8 +4,7 @@ import { transformCostingData } from "../sales/utils/transformCosting";
 import { useInventory } from "../../hooks/Inventory/useInventory";
 import { useSales } from "../../hooks/Sales/useSales";
 import { useUpdateSales } from "../../hooks/Sales/useUpdateSales";
-import { updatePlatform } from "../Uplaod/update";
-import { migrateOldSales } from "../../hooks/Miagrate/useMiagrate";
+import { BaseModal } from "../../components/Modal/BaseModal";
 
 import { collection, getDocs, updateDoc, Timestamp } from "firebase/firestore";
 import { db } from "../../firebase/firebase";
@@ -128,9 +127,7 @@ const SalesRepairPage = () => {
   const [activeTab, setActiveTab] = useState("errors");
   const [isProcessing, setIsProcessing] = useState(false);
   const [expandedRows, setExpandedRows] = useState({});
-  const [loading, setLoading] = useState(false);
-  const [progress, setProgress] = useState(null);
-  const [done, setDone] = useState(false);
+  const [confirmBox, setConfirmBox] = useState(null); // popup before any "Fix" writes data
 
   /* --------------------------------------------------
      COSTING CONFIG
@@ -243,6 +240,42 @@ const SalesRepairPage = () => {
   /* --------------------------------------------------
      FIX SINGLE SALE
   -------------------------------------------------- */
+  const rs = (n) => `Rs. ${Math.round(Number(n) || 0).toLocaleString()}`;
+
+  // Popup first: how many sales change and by how much
+  const askFixSale = (saleId, recalculated) => {
+    const s = Sales.find((x) => x.id === saleId) || {};
+    setConfirmBox({
+      count: 1,
+      lines: [
+        `Order ${s.orderId || saleId}: product cost ${rs(s.productCost)} becomes ${rs(recalculated?.productCost)}.`,
+        `Profit ${rs(s.netProfit)} becomes ${rs(recalculated?.netProfit)}.`,
+      ],
+      onConfirm: () => fixSale(saleId, recalculated),
+    });
+  };
+
+  const askFixAll = () => {
+    if (!COSTING_CONFIG.length) return alert("Costing config missing");
+    if (!auditResults.length) return alert("No sales with errors");
+    let cost = 0, profit = 0;
+    auditResults.forEach((r) => {
+      const s = Sales.find((x) => x.id === r.saleId) || {};
+      const n = safelyRecalculateSale(s, COSTING_CONFIG);
+      cost += (Number(n.productCost) || 0) - (Number(s.productCost) || 0);
+      profit += (Number(n.netProfit) || 0) - (Number(s.netProfit) || 0);
+    });
+    setConfirmBox({
+      count: auditResults.length,
+      lines: [
+        `${auditResults.length} sale(s) will change.`,
+        `Total product cost changes by ${cost >= 0 ? "+" : "-"}${rs(Math.abs(cost))}.`,
+        `Total profit changes by ${profit >= 0 ? "+" : "-"}${rs(Math.abs(profit))}.`,
+      ],
+      onConfirm: fixAllSales,
+    });
+  };
+
   const fixSale = async (saleId, recalculated) => {
     setIsProcessing(true);
     try {
@@ -316,25 +349,6 @@ const SalesRepairPage = () => {
     r.issues.every((i) => i.type === "warning")
   );
 
-  const handleCl = async () => {
-    console.log("jfj")
-    updatePlatform()
-  }
-
-  const handleCli = async () => {
-    setLoading(true);
-    setDone(false);
-
-    await migrateOldSales((p) => {
-      setProgress(p);
-    });
-
-    setLoading(false);
-    setDone(true);
-  };
-
-  const percent =
-    progress ? Math.floor((progress.processed / progress.total) * 100) : 0;
   const toggleRow = (id) =>
     setExpandedRows((prev) => ({ ...prev, [id]: !prev[id] }));
 
@@ -392,7 +406,7 @@ const SalesRepairPage = () => {
                 <td className="p-2 border">
                   <button
                     className="px-2 py-1 bg-green-600 text-white rounded disabled:opacity-50"
-                    onClick={() => fixSale(r.saleId, r.calculations)}
+                    onClick={() => askFixSale(r.saleId, r.calculations)}
                     // onClick={() => console.log(r)}
                     disabled={isProcessing}
                   >
@@ -429,7 +443,7 @@ const SalesRepairPage = () => {
           </button>
           {errors.length > 0 && (
             <button
-              onClick={fixAllSales}
+              onClick={askFixAll}
               disabled={isProcessing}
               className="px-4 py-2 rounded bg-green-600 text-white disabled:opacity-50"
             >
@@ -469,12 +483,6 @@ const SalesRepairPage = () => {
           >
             Dry Run ({dryRunData.length})
           </button>
-          <button onClick={() => handleCl()}
-            className={`px-4 py-2 rounded ${activeTab === "errors" ? "bg-red-600 text-white" : "bg-gray-200"
-              }`}
-          >
-            Alter Data
-          </button>
           {/* <button onClick={() => handleCli()}
             className={`px-4 py-2 rounded ${activeTab === "errors" ? "bg-red-600 text-white" : "bg-gray-200"
               }`}
@@ -497,45 +505,18 @@ const SalesRepairPage = () => {
             }))
           )}
       </div>
-      <div className="p-6 max-w-lg bg-green-300 text-black rounded-xl shadow">
-        <h2 className="text-xl font-semibold mb-4">Sales Data Migration</h2>
-
-        {!loading && !done && (
-          <button
-            onClick={handleCli}
-            className="px-4 py-2 bg-blue-600 text-black rounded"
-          >
-            Start Migration
-          </button>
-        )}
-
-        {loading && (
-          <div className="space-y-3">
-            <div className="animate-spin h-6 w-6 border-2 border-blue-500 border-t-transparent rounded-full" />
-
-            <div className="w-full bg-gray-200 rounded h-3">
-              <div
-                className="bg-blue-500 h-3 rounded"
-                style={{ width: `${percent}%` }}
-              />
+      {confirmBox && (
+        <BaseModal isOpen onClose={() => setConfirmBox(null)} title="Check before saving" size="short">
+          <div className="space-y-3 text-sm text-slate-700">
+            {confirmBox.lines.map((l) => (<p key={l}>{l}</p>))}
+            <p className="text-xs text-slate-500">This re-prices the sale(s) with today&apos;s purchase prices. It cannot be undone from the app (use the backup file).</p>
+            <div className="flex justify-end gap-3 pt-2">
+              <button onClick={() => setConfirmBox(null)} className="px-4 py-2 rounded-lg text-sm font-medium bg-gray-200">Cancel</button>
+              <button onClick={() => { const go = confirmBox.onConfirm; setConfirmBox(null); go(); }} className="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-red-600 hover:bg-red-500">Yes, change {confirmBox.count} sale(s)</button>
             </div>
-
-            <p className="text-sm">
-              {progress?.processed} / {progress?.total}
-            </p>
-
-            <p className="text-sm text-gray-500">
-              ⏱ {progress?.remaining}s remaining
-            </p>
           </div>
-        )}
-
-        {done && (
-          <div className="text-green-600 font-medium">
-            ✅ Migration completed successfully
-          </div>
-        )}
-      </div>
+        </BaseModal>
+      )}
     </>
   );
 };

@@ -5,11 +5,11 @@ import { updateSaleSimple } from "../../api/Sales/updateSaleRecord";
 export const useUpdateSaleSimple = () => {
   const queryClient = useQueryClient();
 
-  const { mutate: updateSale, isPending: isLoading } = useMutation({
+  const { mutate: updateSale, mutateAsync: updateSaleAsync, isPending: isLoading } = useMutation({
     mutationFn: (data) => updateSaleSimple(data),
-    onSuccess: () => queryClient.invalidateQueries(["sales"]),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["sales"] }),
     onError: (err) => console.error("Failed to update sale:", err),
   });
 
-  return { updateSale, isLoading };
+  return { updateSale, updateSaleAsync, isLoading };
 };

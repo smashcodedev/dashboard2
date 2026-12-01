@@ -3,16 +3,16 @@ import { updateSalesRecord } from "../../api/Sales/updateSales";
 
 function useUpdateSales() {
   const queryClient = useQueryClient();
-  const { mutate: updateSales, isPending: isLoading } = useMutation({
+  const { mutate: updateSales, mutateAsync: updateSalesAsync, isPending: isLoading } = useMutation({
     mutationFn: ({ data, COSTING_CONFIG }) =>
       updateSalesRecord({ saleId: data.saleId, ...data, COSTING_CONFIG }),
     onSuccess: () => {
-      queryClient.invalidateQueries(["sales"]);
-      queryClient.invalidateQueries(["marketing"]);
+      queryClient.invalidateQueries({ queryKey: ["sales"] });
+      queryClient.invalidateQueries({ queryKey: ["marketing"] });
     },
   });
 
-  return { updateSales, isLoading };
+  return { updateSales, updateSalesAsync, isLoading };
 }
 
 export { useUpdateSales };

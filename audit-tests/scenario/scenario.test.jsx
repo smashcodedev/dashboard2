@@ -161,7 +161,7 @@ async function applyEvent(e) {
       if (e.kind === "webDup") { const n = (await fetchSales()).filter((s) => s.websiteOrderid && s.productType === src.products[0].title && s.date.toMillis() === src.at.getTime()).length; rec("duplicate", "W1dup duplicate website order creates no second sale", 1, n, "A9", "two order docs (different ids, same content) -> two sales; only guard is per order id"); }
       break;
     }
-    case "marketing": { L.marketing.push({ amount: e.amount, at: e.at }); await addMarketing({ amount: e.amount, date: e.at, platform: "daraz", description: "test" }); break; }
+    case "marketing": { L.marketing.push({ amount: e.amount, at: e.at }); await addMarketing({ amount: e.amount, date: e.at, expenseType: "Meta Ad", adId: "AD-" + e.id }); break; }
     case "payment": { L.payments.push({ amount: e.amount, at: e.at }); await addPayment({ amount: e.amount, date: e.at, orderIds: e.orderOf.map((k) => ids[k]), platform: "daraz" }); break; }
     case "damag": { L.damag.push({ damageCost: e.damageCost, at: e.at }); await addDamag({ damageCost: e.damageCost, date: e.at, product: "Magic Mug", quantity: 1, reason: "test" }); break; }
     default: throw new Error("unknown event " + e.kind);

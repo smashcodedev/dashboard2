@@ -68,3 +68,24 @@ How to run the tests: `cd audit-tests && npm run test:fixes:pk` (also `:utc`, `:
 **Tests** (`audit-tests/fixes/marketing.test.js` pure, 12 tests; `marketing.emu.test.jsx` emulator + the real Marketing page, 6 tests; both pass in Pakistan and UTC time): Add refuses 0 and an empty Ad ID; Edit refuses a bad date, negative amount, missing id (nothing saved); real flow: press Edit, change Rs 2,000 to Rs 2,500, popup shows both numbers and "Dec 2026: Rs. 2,500 becomes Rs. 3,000", Confirm; Overview December ad spend goes 2,500 to 3,000 and November stays 1,000; moving the entry from 1 Dec to 30 Nov changes Nov to 3,500 and Dec to 500; delete updates the totals.
 **Risk**: low. The Add form now refuses an amount of 0.
 **Undo**: `git revert` the commit. Edited entries keep their new values (the old values were shown in the popup).
+
+---
+
+## Step 5: editing an old sale, and the Repair page (P2, P7, and the cause of N1)
+
+**What changed**
+- Editing a field in the **sale detail window** now depends on the field (`pages/sales/components/SalesDetailedModal.jsx`, `saveField`):
+  - **Names, phone, city, notes, tracking id, images and the status** are saved exactly as typed and **never recalculate the cost or profit** (new `updateSaleAsync`, the same simple save the table already used).
+  - **Fields that change money** (quantity, price, product, platform, order date, handling, shipping, payment fee, tax, additional cost) show a **popup** (`pages/sales/components/SaleChangePopup.jsx`) with a table: **Saved now / Keep old cost / Recalculate** for product cost, design cost, payment to receive and profit. You choose **Keep old cost** (the change is saved, product cost and design cost stay as saved), **Recalculate** (re-priced with today's purchase prices) or **Cancel** (nothing saved). For quantity and product edits only Recalculate is offered (the cost depends on them). If nothing would change, it saves without a popup.
+- New `api/Sales/buildSaleUpdate.js` holds the shared calculation, so the popup shows exactly what will be saved. `api/Sales/updateSales.js` uses it and accepts `keepCost`.
+- **Repair page** (`pages/Repair/Repair.jsx`): the **"Alter Data"** button (changed every website sale to WhatsApp) and the **"Sales Data Migration / Start Migration"** box are removed, and `pages/Uplaod/update.js` is deleted (the code stays in git history). **"Fix"** and **"Fix All Errors"** now open a popup first: "N sale(s) will change, total product cost +/- Rs X, total profit +/- Rs Y", then "Yes, change N sale(s)".
+
+**A second bug fixed on the way (found while reading the code, confirmed by test):** the old money-save turned every number-looking value into a number, including **order ids, tracking ids and phone numbers**, and it saved an edited **order date as a plain number** (a date picker value was converted with `Number(...)`). That is how your file got **26 sales with a number date, 183 with a number tracking id, 36 with a number order id and 23 with a number phone** (some of these can also come from imports, so the counts are consistent with this cause, not proof of it). Now only real money fields are turned into numbers; dates are saved as real dates; everything else is saved as typed (leading zeros stay).
+
+**Before and after (the plan's story: 10 mugs sold with cost Rs 2,000, then the purchase price corrected to Rs 220)**
+- Before: editing only the customer name changed the cost to Rs 2,200 and the profit by Rs 200.
+- After: the same edit leaves the cost at Rs 2,000. Changing the price from 1,000 to 1,100 shows: profit now 6,300; Keep old cost 7,300; Recalculate 7,100 (cost 2,200). Keep old cost saves product cost 2,000.
+
+**Tests**: `audit-tests/fixes/editsale.emu.test.jsx` (9 tests, emulator + the real sale detail window): name/phone/tracking id edit leaves cost 2,000 and keeps `03009998888` and `00456`; preview numbers above; Keep old cost vs Recalculate saved values; quantity/product cannot keep cost; an edited date is saved as a real date; the money path keeps `00789`/`00012` as text; in the real window a name edit shows no popup, a price edit shows the popup with Rs 2,000 / 2,200 / 7,300, Keep old cost saves price 1,100 with cost 2,000, Cancel saves nothing. All fix tests pass in Pakistan and UTC time; the full scenario is unchanged (417 checks still open in Pakistan time, all on later steps).
+**Risk**: medium (edit paths of the sale window). **Undo**: `git revert` the commit. No data was written by the code change.
+**Found while reading, for the Later list:** the sale detail window shows "payment to receive" and profit with the ad cost subtracted, but the saved values do not subtract it, so the screen and the saved numbers can differ for sales with an Ad ID.
