@@ -1,12 +1,14 @@
 import { formatPkDate } from "../../utils/pkTime";
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, CheckCircle2, Trash2 } from "lucide-react";
+import { Loader2, CheckCircle2, Trash2, Pencil } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { useMarketing } from "../../hooks/Marketing/useMarketing";
 import { SmartTable } from "../../components/Table/Table";
 import useDelMarketing from "../../hooks/Marketing/useDelMarketing";
+import { useUpdateMarketing } from "../../hooks/Marketing/useUpdateMarketing";
+import MarketingEditModal from "./components/MarketingEditModal";
 import { DeleteConfirmModal } from "../sales/components/DeleteConfirm";
 
 const MARKETING_TYPES = ["Meta Ad", "Daraz Ad", "Other"];
@@ -18,6 +20,9 @@ export default function Marketing() {
   const [showToast, setShowToast] = useState(false);
   const { deleteMarketing, isLoading: isdeleting } = useDelMarketing();
   const [selectedEntry, setSelectedEntry] = useState(false);
+  const [editEntry, setEditEntry] = useState(null);
+  const [toastText, setToastText] = useState("Entry Updated");
+  const { updateMarketing, isLoading: isUpdating } = useUpdateMarketing();
 
   // sync fetched data
   useMemo(() => {
@@ -26,8 +31,21 @@ export default function Marketing() {
 
   const formatDate = (timestamp) => formatPkDate(timestamp);
 
+  const handleUpdate = (data) => {
+    updateMarketing(data, {
+      onSuccess: () => {
+        setEditEntry(null);
+        setToastText("Entry Updated");
+        setShowToast(true);
+        setTimeout(() => setShowToast(false), 3000);
+      },
+      onError: (err) => alert(err?.message || "Could not save the change."),
+    });
+  };
+
   const handleDelete = (id) => {
     setEntries((prev) => prev.filter((e) => e.id !== id));
+    setToastText("Entry Deleted");
     setShowToast(true);
     setTimeout(() => setShowToast(false), 3000);
     deleteMarketing(id);
@@ -55,6 +73,13 @@ export default function Marketing() {
       align: "right",
       render: (_, row) => (
         <div className="flex flex-wrap gap-2 justify-end">
+          <button
+            onClick={() => setEditEntry(row)}
+            className="p-2 text-blue-600 hover:text-blue-800 rounded-lg"
+            title="Edit Marketing"
+          >
+            <Pencil size={16} />
+          </button>
           <button
             onClick={() => {
               setSelectedEntry(row);
@@ -91,8 +116,7 @@ export default function Marketing() {
             exit={{ opacity: 0 }}
             className="fixed top-10 left-1/2 -translate-x-1/2 z-[200] bg-slate-900 text-white px-6 py-3 rounded-full text-xs font-bold shadow-2xl flex items-center gap-2"
           >
-            <CheckCircle2 size={16} className="text-emerald-400" /> Entry
-            Updated
+            <CheckCircle2 size={16} className="text-emerald-400" /> {toastText}
           </motion.div>
         )}
       </AnimatePresence>
@@ -113,6 +137,15 @@ export default function Marketing() {
           filterKey={"expenseType"}
         />
       )}
+
+      <MarketingEditModal
+        entry={editEntry}
+        entries={entries}
+        isOpen={!!editEntry}
+        onClose={() => setEditEntry(null)}
+        onSave={handleUpdate}
+        isSaving={isUpdating}
+      />
 
       <DeleteConfirmModal
         isOpen={openDel}

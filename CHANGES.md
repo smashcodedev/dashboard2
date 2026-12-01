@@ -50,3 +50,21 @@ How to run the tests: `cd audit-tests && npm run test:fixes:pk` (also `:utc`, `:
 **Tests**: `audit-tests/fixes/sorting.test.jsx` (7 tests, including 20 shuffles for stability and the real table rendered) passes in Pakistan, UTC and New York time (`npm run test:fixes:pk|utc|ny`); `fixes/dates-in-lists.emu.test.js` (emulator, `npm run test:fixes:emu`): a number date is in its true place and an undated sale and an undated purchase are still loaded.
 **Risk**: low to medium (one shared sort for many tables). New default order means today's sales are on the last page; use the button for newest first.
 **Undo**: `git revert` the commit. Nothing was written to your data.
+
+---
+
+## Step 4: Marketing edit (Part B1)
+
+**What the Marketing tab did before**: a table (date, type, Ad ID, amount) with **Delete only**. No edit existed (no update code at all), and the Add form accepted an amount of 0.
+
+**What changed**
+- New **Edit** (pencil) button on every row of the Marketing tab (`pages/Marketing/Marketing.jsx`). It opens the **same form as Add**, filled in (`pages/Marketing/components/MarketingEditModal.jsx`, uses the same field list `config/MarketingFormConfig.js`).
+- After you press Save, a check popup shows **Before / After** for every field that changed, and what happens to the **monthly ad total** (for example "Dec 2026: Rs. 2,500 becomes Rs. 3,000"; if the date moves to another month it shows both months). Then **Confirm and save**.
+- New `api/Marketing/updateMarketing.js`, `api/Marketing/validateMarketing.js`, `hooks/Marketing/useUpdateMarketing.js`. Checks (also applied to the Add form now): amount above 0, a valid date (Add may still leave it empty = server time, as before), expense type chosen, Ad ID filled. The date is saved as the Pakistan moment picked in the form.
+- After saving, the list is read again straight away (`invalidateQueries({ queryKey: ["marketing"] })`), so the Overview and every total use the new value. The Add hook now uses the same correct form.
+- Delete works as before (it already asked first).
+- The popup says that sales which already took an ad cost from this entry keep the number they saved (no recalculation, as you decided).
+
+**Tests** (`audit-tests/fixes/marketing.test.js` pure, 12 tests; `marketing.emu.test.jsx` emulator + the real Marketing page, 6 tests; both pass in Pakistan and UTC time): Add refuses 0 and an empty Ad ID; Edit refuses a bad date, negative amount, missing id (nothing saved); real flow: press Edit, change Rs 2,000 to Rs 2,500, popup shows both numbers and "Dec 2026: Rs. 2,500 becomes Rs. 3,000", Confirm; Overview December ad spend goes 2,500 to 3,000 and November stays 1,000; moving the entry from 1 Dec to 30 Nov changes Nov to 3,500 and Dec to 500; delete updates the totals.
+**Risk**: low. The Add form now refuses an amount of 0.
+**Undo**: `git revert` the commit. Edited entries keep their new values (the old values were shown in the popup).

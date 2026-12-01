@@ -6,7 +6,7 @@ function useAddMarketing() {
   const { mutate: addMarketing, isPending: isLoading } = useMutation({
     mutationFn: addMarketingApi,
     onSuccess: () => {
-      queryClient.invalidateQueries(["marketing"]);
+      queryClient.invalidateQueries({ queryKey: ["marketing"] });
     },
   });
 

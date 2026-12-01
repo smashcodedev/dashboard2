@@ -26,7 +26,7 @@ export default function AddMarketing() {
       },
       onError: (err) => {
         console.error(err);
-        alert("Error adding marketing expense. Check console.");
+        alert(err?.message || "Error adding marketing expense.");
       },
     });
   };
