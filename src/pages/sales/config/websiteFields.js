@@ -144,6 +144,8 @@
 
 
 
+import { SALESMANS } from "../Constants";
+
 const websiteFields = [
   {
     section: "Order Info",
@@ -163,6 +165,7 @@ const websiteFields = [
         type: "text",
         required: true,
       },
+      { name: "saleman", label: "Sales Man", type: "select", options: SALESMANS },
     ],
   },
   {

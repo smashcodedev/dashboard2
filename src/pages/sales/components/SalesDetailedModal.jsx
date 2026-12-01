@@ -5,6 +5,7 @@ import DatePicker from "../../../components/PkDatePicker";
 import "react-datepicker/dist/react-datepicker.css";
 
 import { useUpdateSales } from "../../../hooks/Sales/useUpdateSales";
+import { useUpdateSaleSimple } from "../../../hooks/Sales/useUpdateSalesSimple";
 import { useInventory } from "../../../hooks/Inventory/useInventory";
 import { transformCostingData } from "../utils/transformCosting";
 import { calculateSalesValues } from "../utils/calculateFinancials";
@@ -70,7 +71,9 @@ const SalesDetailModal = ({ sale, onClose }) => {
     return transformCostingData(generatedCosting);
   }, [Inventory]);
 
-  const { updateSales, isLoading: isUpdating } = useUpdateSales();
+  const { updateSales, isLoading: isUpdatingSales } = useUpdateSales();
+  const { updateSale, isLoading: isUpdatingSimple } = useUpdateSaleSimple();
+  const isUpdating = isUpdatingSales || isUpdatingSimple;
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -116,6 +119,12 @@ const SalesDetailModal = ({ sale, onClose }) => {
 
   const saveField = async (field) => {
     if (!field || field.type === "computed" || field.disabled) return;
+    // The salesman is only a label: save it on its own, never recalculate the cost or profit
+    if (field.name === "saleman") {
+      updateSale({ saleId: sale.id, saleman: formData.saleman || "" });
+      setEditField(null);
+      return;
+    }
     try {
       if (field.type === "image" && tempFiles.length > 0) {
         setIsUploading(true);
@@ -329,7 +338,7 @@ const SalesDetailModal = ({ sale, onClose }) => {
                     }`}
                 >
                   <option value="">Select</option>
-                  {field.options?.map((opt) => (
+                  {(field.options && value && value !== "-" && !field.options.includes(value) ? [value, ...field.options] : field.options)?.map((opt) => (
                     <option key={opt} value={opt}>
                       {opt === "Declined" ? "Reattempt Declined" : opt === "broken" ? "Reattempt Broken" : opt}
                     </option>
