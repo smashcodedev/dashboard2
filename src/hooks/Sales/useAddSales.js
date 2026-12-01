@@ -6,8 +6,8 @@ function useAddSales() {
   const { mutate: addSales, isPending: isLoading } = useMutation({
     mutationFn: addSalesRecord,
     onSuccess: () => {
-      queryClient.invalidateQueries(["sales"]);
-      queryClient.invalidateQueries(["inventory"]);
+      queryClient.invalidateQueries({ queryKey: ["sales"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory"] });
     },
   });
 

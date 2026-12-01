@@ -6,6 +6,8 @@ import toast from "react-hot-toast";
 
 import { useAddSales } from "../../../hooks/Sales/useAddSales";
 import { useInventory } from "../../../hooks/Inventory/useInventory";
+import { useSales } from "../../../hooks/Sales/useSales";
+import { findPossibleDuplicate } from "../utils/possibleDuplicate";
 import { transformCostingData } from "./utils/transformCosting";
 import { calculateSalesValues, getCostingWarnings } from "./utils/calculateSalesValues";
 import salesFields from "./config/salesFormConfig";
@@ -59,6 +61,7 @@ export default function AddSales() {
 
   const [computed, setComputed] = useState({});
   const { addSales, isLoading } = useAddSales();
+  const { Sales } = useSales();
   const { Inventory } = useInventory();
   const [generatedCosting, setGeneratedCosting] = useState([]);
 
@@ -240,6 +243,14 @@ export default function AddSales() {
     });
     if (warnings.length && !window.confirm(warnings.join(" ") + " Save anyway?")) return;
 
+    const dup = findPossibleDuplicate({ ...data, totalAmount: computed.totalAmount }, Sales, { by: "created" });
+    if (
+      dup &&
+      !window.confirm("Possible duplicate: a sale with the same phone, product and amount was saved in the last 10 minutes. Save this one too?")
+    ) {
+      return;
+    }
+
     const dataWithHistoryi = {
       ...data,
       ...computed,
@@ -259,7 +270,7 @@ export default function AddSales() {
       onSuccess: () => alert("Sale added successfully!"),
       onError: (err) => {
         console.error(err);
-        alert("Error adding sale. Check console.");
+        alert(err?.name === "DuplicateSaleError" ? err.message : "Error adding sale. Check console.");
       },
     });
   };

@@ -109,3 +109,22 @@ How to run the tests: `cd audit-tests && npm run test:fixes:pk` (also `:utc`, `:
 
 **Tests**: `audit-tests/fixes/cost.test.js` (15 tests, pass in Pakistan/UTC/New York time); scenario oracle updated to the Latest price rule (`scenario/oracle.js`, assumption A1) and Daraz rule (A2).
 **Risk**: medium (changes the cost of **new** sales only). **Undo**: `git revert` the commit; saved sales were never rewritten.
+
+---
+
+## Step 7: website orders with several products, and duplicate sales (S3, S4, P8)
+
+**What changed**
+- **A website order with several products now becomes one sale per product** (`pages/Website/components/WebsiteModal.jsx` + new `pages/Website/utils/buildWebsiteSales.js`). Line 1 is what is on the screen (you can still change price, fees, status). Every other line takes its own product, quantity and price from the order, and the customer, date and status from line 1. **The courier/handling/payment fee and tax stay on line 1 only**, so they are not counted twice. If a product title on the website is not a known mug, the app says so and does not add the order (before, the extra products were silently lost).
+- All lines are saved **together, all or nothing** (`api/Sales/addWebsiteSales.js`), with fixed ids `web-<website order id>-1`, `-2`. The email to the customer now shows the **total of all lines**.
+- **A second save of the same sale is refused.** (`api/Sales/addSales.js`): a website order line can be saved once; a dashboard sale with the **same order id + product + quantity + price** can be saved once. The check is made inside the database, so a **double click or a retry at the same moment still makes only one sale**. The message: "This sale already exists ..." / "This website order was already added to sales."
+- **"Possible duplicate" question** (never blocks): Add Sales asks if a sale with the same phone, product and amount was saved in the last 10 minutes; the website order page asks if a sale with the same phone, product and amount came from another website order within 10 minutes of this order's date (`pages/sales/utils/possibleDuplicate.js`). This catches the website sending an order twice as two separate order documents.
+- `hooks/Sales/useAddSales.js` refreshes the lists with the correct call form.
+
+**Before and after (the plan's order: 2 Magic Mugs at Rs 1,200 + 1 Window Mug at Rs 1,500, courier Rs 200)**
+- Before: one sale of Rs 2,400 (the Window Mug line was lost); saving twice made two sales.
+- After: **two sales** (Magic Mug x2 Rs 2,400 with courier Rs 200; Window Mug x1 Rs 1,500 with its own cost and design cost) = Rs 3,900; saving it again changes nothing.
+
+**Tests**: `audit-tests/fixes/website.test.js` (12, pure) and `duplicates.emu.test.js` (8, emulator): two saves at the same moment give ONE sale; a retry is refused; a different product, quantity or price on the same order id is allowed; both website lines are saved together; the same website order twice saves nothing the second time; if line 2 already exists nothing is saved (all or nothing); possible-duplicate rules. The scenario's website (W1, W1dup) and double-click (S18) steps now pass. All fix tests pass in Pakistan, UTC and New York time.
+**Risk**: medium (changes how new sales are numbered in the database: dashboard sales with an order id now get a fixed id instead of a random one; old sales are untouched). Two sales with the same order id, product, quantity and price are no longer possible; change the price or quantity, or edit the existing sale.
+**Undo**: `git revert` the commit. Sales already saved keep working (their ids are just text).

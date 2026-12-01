@@ -2,7 +2,8 @@ import { useState, useCallback, useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import { EditableSmartTable } from "../../components/Table/Table";
 import { useWebsiteOrders } from "../../hooks/website/useWebsiteOrders";
-import { useAddSales } from "../../hooks/Sales/useAddSales";
+import { useAddWebsiteSales } from "../../hooks/Sales/useAddWebsiteSales";
+import { findPossibleDuplicate } from "../sales/utils/possibleDuplicate";
 import { BaseModal } from "../../components/Modal/BaseModal";
 import WebsiteOrderModal from "./components/WebsiteModal";
 import { getWebsiteOrderColumns } from "./utils/Columns";
@@ -15,7 +16,7 @@ const PRODUCTS = ["Simple Mug", "Magic Mug", "Window Mug"];
 
 function WebsiteOrder() {
   const { orderWebsite, isLoading } = useWebsiteOrders();
-  const { addSales, isLoading: isAdding } = useAddSales();
+  const { addWebsiteSales, isLoading: isAdding } = useAddWebsiteSales();
   const { Sales, isLoading: isSaling } = useSales();
   const { updateOrder, isUpdating } = useUpdateWebsiteOrder();
 
@@ -31,24 +32,37 @@ function WebsiteOrder() {
   const handleAddToSales = useCallback(
     (order) => {
       if (!order || addingId) return;
+      const { lines, ...rest } = order; // one sale per product of the website order
+      if (!lines?.length) return;
+
+      const dup = findPossibleDuplicate(lines[0], Sales, { by: "date" });
+      if (
+        dup &&
+        !window.confirm(
+          "A sale with the same phone, product and amount was already added from another website order at almost the same time. Add this one too?"
+        )
+      ) {
+        return;
+      }
 
       setAddingId(order.id);
 
-      addSales(order, {
+      addWebsiteSales(lines, {
         onSuccess: async () => {
-          toast.success("Sale added successfully!");
-          await sendOrderEmail(order, selectedOrder);
+          toast.success(`${lines.length} sale${lines.length > 1 ? "s" : ""} added successfully!`);
+          const totalAmount = lines.reduce((t, l) => t + (Number(l.totalAmount) || 0), 0);
+          await sendOrderEmail({ ...rest, totalAmount }, selectedOrder);
           setAddingId(null);
           setIsModalOpen(false);
         },
         onError: (err) => {
           console.error(err);
-          alert("Failed to add sale");
+          alert(err?.name === "DuplicateSaleError" ? err.message : "Failed to add sale");
           setAddingId(null);
         },
       });
     },
-    [addSales, addingId, selectedOrder],
+    [addWebsiteSales, addingId, selectedOrder, Sales],
   );
 
   const columns = useMemo(

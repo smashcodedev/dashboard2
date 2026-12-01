@@ -16,6 +16,9 @@ import { addInventory } from "../../src/api/Inventory/addInventory.js";
 import { deleteInventoryItem } from "../../src/api/Inventory/deleteInventory.js";
 import { fetchSales } from "../../src/api/Sales/getSales.js";
 import { addSalesRecord } from "../../src/api/Sales/addSales.js";
+import { addWebsiteSales } from "../../src/api/Sales/addWebsiteSales.js";
+import { buildWebsiteSales } from "../../src/pages/Website/utils/buildWebsiteSales.js";
+import { findPossibleDuplicate } from "../../src/pages/sales/utils/possibleDuplicate.js";
 import { updateSalesRecord } from "../../src/api/Sales/updateSales.js";
 import { updateSaleSimple } from "../../src/api/Sales/updateSaleRecord.js";
 import { deleteSale } from "../../src/api/Sales/deleteSales.js";
@@ -101,7 +104,7 @@ async function createSaleLikeAddSales(e) {
   const cfg = await costingConfig();
   const f = FEES(e);
   const computed = calcAdd({ quantity: e.qty, salesPrice: e.price, productType: e.product, platform: e.platform, date: e.at, ...f, additionalCost: 0, costingConfig: cfg, userDesignCost: 0, isSelf: e.platform === "self", additionalCostUsed: 0 });
-  const data = { platform: e.platform, productType: e.product, quantity: e.qty, salesPrice: e.price, date: e.at, orderStatus: "order-confirm", paymentStatus: "Pending", designCost: 0, ...f };
+  const data = { orderId: e.id, platform: e.platform, productType: e.product, quantity: e.qty, salesPrice: e.price, date: e.at, orderStatus: "order-confirm", paymentStatus: "Pending", designCost: 0, ...f };
   return addSalesRecord({ ...data, ...computed, statusHistory: [{ data: e.at, status: "order-confirm" }], underAttempt: e.at });
 }
 const sdoc = async (id) => (await fetchSales()).find((s) => s.id === id);
@@ -126,9 +129,9 @@ async function applyEvent(e) {
     }
     case "dbl": {
       L.sales.push({ key: e.id, product: e.product, qty: e.qty, price: e.price, platform: e.platform, at: e.at, ...FEES(e), status: "order-confirm" });
-      const rs = await Promise.all([createSaleLikeAddSales(e), createSaleLikeAddSales(e)]);
-      ids[e.id] = rs.map((r) => r.id);
-      const n = (await fetchSales()).filter((s) => ids[e.id].includes(s.id)).length;
+      const rs = await Promise.allSettled([createSaleLikeAddSales(e), createSaleLikeAddSales(e)]);
+      ids[e.id] = rs.filter((r) => r.status === "fulfilled").map((r) => r.value.id);
+      const n = (await fetchSales()).filter((s) => s.orderId === e.id).length;
       rec("duplicate", `${e.id} double click creates 1 sale`, 1, n, "", "API layer has no idempotency");
       break;
     }
@@ -150,17 +153,23 @@ async function applyEvent(e) {
     case "web": case "webDup": {
       const src = e.kind === "webDup" ? EVENTS.find((x) => x.id === e.of) : e;
       const wref = await addDoc(collection(db, "ordersFromWebsite"), { username: "Test Customer", phone: "0300", city: "Lahore", email: "t@example.com", products: src.products, status: "order-confirm", paymentStatus: "pending", totalPrice: src.products.reduce((t, p) => t + p.price * p.quantity, 0), createdAt: Timestamp.fromDate(src.at) });
-      if (e.kind === "web") src.products.forEach((p, i) => L.sales.push({ key: `${e.id}-${i + 1}`, product: p.title, qty: p.quantity, price: p.price, platform: "website", at: src.at, status: "order-confirm" })); // A9 (ledger: one line each)
-      // === WebsiteModal.jsx flow: first product only, guarded by cached Sales (websiteOrderid) ===
+      if (e.kind === "web") src.products.forEach((p, i) => L.sales.push({ key: `${e.id}-${i + 1}`, product: p.title, qty: p.quantity, price: p.price, platform: "website", at: src.at, status: "order-confirm" })); // one line per product
+      // === the real WebsiteModal flow: first line from the form, one sale per product, saved together ===
       const order = { ...src, id: wref.id, createdAt: Timestamp.fromDate(src.at) };
-      const first = order.products[0];
+      const first1 = order.products[0];
       const already = (await fetchSales()).some((s) => s.websiteOrderid === order.id);
       rec("website", `${e.id} not yet added`, false, already);
       const cfg = await costingConfig();
-      const computed = calcAdd({ quantity: first.quantity, salesPrice: first.price, productType: first.title, platform: "website", date: order.createdAt.toDate(), handleFee: 0, freeShipping: 0, paymentFee: 0, tax: 0, additionalCost: 0, costingConfig: cfg, userDesignCost: 0, isSelf: false, additionalCostUsed: 0 });
-      const r = await addSalesRecord({ platform: "website", productType: first.title, quantity: first.quantity, salesPrice: first.price, date: order.createdAt.toDate(), orderStatus: "order-confirm", paymentStatus: "Pending", id: order.id, websiteOrderid: order.id, ...computed, statusHistory: [{ data: order.createdAt.toDate(), status: "order-confirm" }], underAttempt: order.createdAt.toDate() });
-      ids[e.id] = r.id;
-      if (e.kind === "webDup") { const n = (await fetchSales()).filter((s) => s.websiteOrderid && s.productType === src.products[0].title && s.date.toMillis() === src.at.getTime()).length; rec("duplicate", "W1dup duplicate website order creates no second sale", 1, n, "A9", "two order docs (different ids, same content) -> two sales; only guard is per order id"); }
+      const computed = calcAdd({ quantity: first1.quantity, salesPrice: first1.price, productType: first1.title, platform: "website", date: order.createdAt.toDate(), handleFee: 0, freeShipping: 0, paymentFee: 0, tax: 0, additionalCost: 0, costingConfig: cfg, userDesignCost: 0, isSelf: false, additionalCostUsed: 0 });
+      const first = { platform: "website", productType: first1.title, quantity: first1.quantity, salesPrice: first1.price, date: order.createdAt.toDate(), orderStatus: "order-confirm", paymentStatus: "Pending", customerName: "Test Customer", phone: "0300", city: "Lahore", email: "t@example.com", id: order.id, websiteOrderid: order.id, ...computed, statusHistory: [{ data: order.createdAt.toDate(), status: "order-confirm" }], underAttempt: order.createdAt.toDate() };
+      const { lines, problems } = buildWebsiteSales({ first, order, costingConfig: cfg });
+      rec("website", `${e.id} every product of the order can be added`, 0, problems.length);
+      const dup = findPossibleDuplicate(lines[0], await fetchSales(), { by: "date" });
+      if (e.kind === "webDup") { rec("duplicate", `${e.id} a second website order with the same content is flagged as a possible duplicate`, true, !!dup, "A9", "staff gets the 'Possible duplicate' question and presses Cancel"); break; }
+      await addWebsiteSales(lines);
+      ids[e.id] = lines.map((l, i) => `web-${order.id}-${i + 1}`);
+      let refused = false; try { await addWebsiteSales(lines); } catch (err) { refused = err.name === "DuplicateSaleError"; }
+      rec("duplicate", `${e.id} adding the same website order again is refused`, true, refused);
       break;
     }
     case "marketing": { L.marketing.push({ amount: e.amount, at: e.at }); await addMarketing({ amount: e.amount, date: e.at, expenseType: "Meta Ad", adId: "AD-" + e.id }); break; }

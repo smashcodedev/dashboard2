@@ -244,6 +244,13 @@ const websiteFields = [
       { name: "packingCost", label: "Packing and Invoice", type: "computed" },
       { name: "darazCommission", label: "Daraz Commision", type: "computed" },
       { name: "description", label: "Order Description", type: "text" },
+      {
+        name: "saleman",
+        label: "Sales Man",
+        type: "select",
+        options: ["Mahir", "Usama"],
+        required: true,
+      },
     ],
   },
   {

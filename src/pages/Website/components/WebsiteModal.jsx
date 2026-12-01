@@ -5,6 +5,7 @@ import { calculateSalesValues } from "../../sales/AddSales/utils/calculateSalesV
 import { DynamicForm } from "../../sales/AddSales/form/DynamicForm";
 import { transformCostingData } from "../../sales/AddSales/utils/transformCosting";
 import { useInventory } from "../../../hooks/Inventory/useInventory";
+import { buildWebsiteSales } from "../utils/buildWebsiteSales";
 import { useSales } from "../../../hooks/Sales/useSales";
 
 export default function WebsiteOrderModal({ editData, onSave }) {
@@ -127,12 +128,14 @@ export default function WebsiteOrderModal({ editData, onSave }) {
   const onSubmit = (data) => {
     if (alreadyAdded) return;
 
-    onSave({
-      ...data,
-      id: editData?.id,
-      websiteOrderid: editData?.id,
-      ...computed,
-    });
+    // one sale per product of the website order (all saved together, or none)
+    const first = { ...data, id: editData?.id, websiteOrderid: editData?.id, ...computed };
+    const { lines, problems } = buildWebsiteSales({ first, order: editData, costingConfig: COSTING_CONFIG });
+    if (problems.length) {
+      alert(problems.join(" "));
+      return;
+    }
+    onSave({ ...first, lines });
   };
 
   return (
