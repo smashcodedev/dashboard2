@@ -414,7 +414,8 @@ const SalesDetailModal = ({ sale, onClose }) => {
               {!field.disabled && field.type !== "computed" && (
                 <button
                   onClick={() => setEditField(field.name)}
-                  className="opacity-0 group-hover:opacity-100 transition-opacity p-1 text-slate-300 hover:text-slate-900"
+                  title="Edit"
+                  className={`transition-opacity p-1 hover:text-slate-900 ${field.name === "saleman" ? "opacity-100 text-slate-500" : "opacity-0 group-hover:opacity-100 text-slate-300"}`}
                 >
                   <Pencil size={14} />
                 </button>
