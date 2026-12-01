@@ -83,13 +83,18 @@ const DashboardLayout = () => {
         <div className="flex flex-col h-full p-6">
           {/* Logo / Brand */}
           <div className="flex items-center gap-3 px-2 mb-10">
-            <div className="w-9 h-9 bg-green-600 rounded-full flex items-center justify-center text-white shadow-lg ">
-              <img src={imgs} className="object-cover rounded-full" alt="" />
-              {/* <Package size={20} fill="currentColor" /> */}
+            <div className="w-11 h-11 shrink-0 rounded-2xl bg-white ring-1 ring-slate-200 shadow-md flex items-center justify-center overflow-hidden">
+              <img src={imgs} className="w-8 h-8 object-contain" alt="Creative Ghar logo" />
             </div>
-            <span className="text-xl font-bold tracking-tight text-slate-800">
-              Creative Ghar dashboard 2
-            </span>
+            <div className="min-w-0 leading-tight">
+              <p className="text-lg font-extrabold tracking-tight text-slate-800 truncate">
+                Creative Ghar
+              </p>
+              <p className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-slate-500">
+                <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                Dashboard 2
+              </p>
+            </div>
           </div>
 
           {/* Menu */}
