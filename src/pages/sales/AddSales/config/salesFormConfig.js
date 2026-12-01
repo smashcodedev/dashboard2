@@ -94,6 +94,13 @@ const salesFields = [
       },
       { name: "productCost", label: "Mug Cost", type: "computed" },
       { name: "designCost", label: "Design Cost", type: "computed" },
+       {
+   name: "saleman",
+        label: "Sales Man",
+         type: "select",
+         options: ["Usama", "Mahir"],
+         required: true,
+       },
     ],
   },
   {
