@@ -8,6 +8,8 @@ import {
   Loader2,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { sortRows, isDateColumn } from "./sortRows";
+import { toMillis } from "../../utils/pkTime";
 
 /* ---------------------------
    Safe Highlight Helper
@@ -53,7 +55,8 @@ export const SmartTable = ({
 }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
-  const [sort, setSort] = useState({ key: columns[0]?.key, dir: "desc" });
+  const dateCol = columns.find(isDateColumn);
+  const [sort, setSort] = useState({ key: columns[0]?.key, dir: isDateColumn(columns[0]) ? "asc" : "desc" });
   const [currentPage, setCurrentPage] = useState(1);
   
 
@@ -84,17 +87,7 @@ export const SmartTable = ({
       );
     }
 
-    result.sort((a, b) => {
-      const valA = a[sort.key];
-      const valB = b[sort.key];
-      const factor = sort.dir === "asc" ? 1 : -1;
-
-      if (!isNaN(valA) && !isNaN(valB)) {
-        return (Number(valA) - Number(valB)) * factor;
-      }
-
-      return valA > valB ? factor : -factor;
-    });
+    result = sortRows(result, sort.key, sort.dir, columns.find((c) => c.key === sort.key));
 
     return result;
   }, [data, searchTerm, searchKey, searchKeys, activeFilter, filterKey, sort]);
@@ -161,6 +154,18 @@ export const SmartTable = ({
           </div>
         )}
 
+        {dateCol && (
+          <button
+            type="button"
+            onClick={() => setSort({ key: dateCol.key, dir: sort.key === dateCol.key && sort.dir === "asc" ? "desc" : "asc" })}
+            className="flex items-center justify-center gap-2 px-4 py-3 bg-white border border-slate-200 text-black rounded-xl text-sm font-semibold whitespace-nowrap"
+            title="Change the date order"
+          >
+            <ArrowUpDown size={14} />
+            {sort.key === dateCol.key ? (sort.dir === "asc" ? "Oldest first" : "Newest first") : "Sort by date"}
+          </button>
+        )}
+
         {filterOptions.length > 0 && (
           <div className="relative min-w-[220px]">
             <Filter
@@ -189,6 +194,12 @@ export const SmartTable = ({
           </div>
         )}
       </div>
+
+      {dateCol && data.some((r) => toMillis(r[dateCol.key]) === null) && (
+        <div className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          {data.filter((r) => toMillis(r[dateCol.key]) === null).length} record(s) have no date and are shown at the end.
+        </div>
+      )}
 
       {/* Table */}
       <div className="border border-slate-200 rounded-xl bg-white overflow-hidden">

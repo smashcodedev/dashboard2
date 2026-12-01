@@ -1,4 +1,4 @@
-import { formatPkDate, pkMonth } from "../../utils/pkTime";
+import { formatPkDate, pkMonth, compareDates } from "../../utils/pkTime";
 import { useMemo, useState, useEffect } from "react";
 import { useSales } from "../../hooks/Sales/useSales";
 import { useDamag } from "../../hooks/Damag/useDamag";
@@ -43,18 +43,14 @@ function Damag() {
           s.damageCost !== undefined &&
           Number(s.damageCost) > 0,
       )
-      .sort((a, b) => {
-        const d1 = a.date?.toDate?.() || new Date(a.date);
-        const d2 = b.date?.toDate?.() || new Date(b.date);
-        return d2 - d1;
-      });
+      .sort((a, b) => compareDates(a.date, b.date, "desc"));
   }, [filteredSales]);
 
   // -------------------------
   // Damage Added By You Table
   // -------------------------
   const myDamageSorted = useMemo(() => {
-    return [...myDamage].sort((a, b) => new Date(b.date) - new Date(a.date));
+    return [...myDamage].sort((a, b) => compareDates(a.date, b.date, "desc"));
   }, [myDamage]);
 
 
@@ -297,7 +293,7 @@ useEffect(() => {
           `SOURCE: ${source} (${items.length} records, units ${sum(items, "qty")}, cost ${money(sum(items, "cost"))})`,
         );
         items
-          .sort((a, b) => b.date - a.date)
+          .sort((a, b) => compareDates(a.date, b.date, "desc"))
           .forEach((r) => {
             lines.push(
               `- qty: ${r.qty} | cost: ${money(r.cost)} | date: ${fmt(r.date)} | status: ${r.status} | id: ${r.id} | tracking: ${r.tracking} | customer: ${r.customer} | product: ${r.product} | note: ${r.note}`,
