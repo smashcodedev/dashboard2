@@ -1,0 +1,28 @@
+{
+  "name": "audit-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run fixes",
+    "test:utc": "cross-env TZ=UTC vitest run",
+    "test:pk": "cross-env TZ=Asia/Karachi vitest run",
+    "test:ny": "cross-env TZ=America/New_York vitest run",
+    "test:emu": "firebase emulators:exec --only firestore --project demo-audit \"vitest run emulator.audit.test.js\"",
+    "scenario": "node scenario/run-all.mjs",
+    "test:logic": "vitest run date.audit.test.js stock.audit.test.js",
+    "test:emu-recalc": "firebase emulators:exec --only firestore --project demo-audit \"vitest run recalc.audit.test.js\"",
+    "test:fixes": "vitest run fixes",
+    "test:fixes:pk": "cross-env TZ=Asia/Karachi vitest run fixes",
+    "test:fixes:utc": "cross-env TZ=UTC vitest run fixes",
+    "test:fixes:ny": "cross-env TZ=America/New_York vitest run fixes",
+    "test:legacy": "vitest run date.audit.test.js stock.audit.test.js",
+    "test:fixes:emu": "firebase emulators:exec --only firestore --project demo-audit \"vitest run --config vitest.emu.config.js\""
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "cross-env": "^7.0.3",
+    "jsdom": "^31.0.1",
+    "vitest": "^1.6.0"
+  }
+}

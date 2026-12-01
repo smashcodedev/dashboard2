@@ -1,7 +1,5 @@
 # CHANGES
 
-> On branch main this file lists Steps 1 to 4 only. The tests for them (audit-tests/fixes/...) and the later steps (5 onward) are on branch fixes.
-
 Branch `fixes`. One entry per fix: what, why, before and after, test, how to undo. Plan: FIX_PLAN.md.
 How to run the tests: `cd audit-tests && npm run test:fixes:pk` (also `:utc`, `:ny`), and `npm run scenario` (emulator, 3 time zones).
 `npm run test:legacy` runs the old audit checks that describe the OLD behaviour; failures there now mean "fixed or changed on purpose".

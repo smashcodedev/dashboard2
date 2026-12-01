@@ -23,3 +23,10 @@ dist-ssr
 *.sln
 *.sw?
 .env
+
+# real exported data (never commit)
+private-data/
+*-backup-*.json
+
+# generated test output
+audit-tests/scenario/out/
