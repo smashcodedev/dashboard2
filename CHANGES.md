@@ -248,3 +248,13 @@ How to run the tests: `cd audit-tests && npm run test:fixes:pk` (also `:utc`, `:
 - **Checked against your local copy** (`private-data/work/sales.json`, 981 sales): 26 number dates = Rs 35,394, 1 name (ORD-280), the same 4 delivered-before-ordered sales (236079581260790, ORD-PEX-0177, ORD-138, 231761974596029), 62 same-date sales = Rs 87,065, 1 old-formula profit. All as in the audit.
 - **Tests**: `fixes/datafix.test.js` (6 pure), `fixes/datafix.emu.test.js` (apply in several batches changes only the approved fields, the dry run is then empty, restore returns the exact old values). 51 emulator tests pass; build passes.
 - **Not done:** the planned before/after Overview totals on the emulator, and running it on your real data (that is your step). The page and its route must be deleted after use.
+
+---
+
+## Step 13: guards on new data (N1 importer, N3 delivered before ordered)
+
+- **Warning popup (Save anyway? / Cancel)** when a delivered date would be earlier than the order date: changing the status to Delivered (Sales list), editing the Order date or Delivered date in the detail popup. It warns, never blocks (`pages/sales/utils/dateGuards.js`).
+- **Importer** (`pages/Uplaod/normalizeDate.js`, used by `Upload.jsx`): a number is turned into a real date (milliseconds or seconds), never saved as a number; dd/mm/yyyy is day first and means 12:00 AM Pakistan time; `deliveredAt`, `returnedAt`, `inProgressAt` and `underAttempt` are converted too; a value that is not a real date stops the upload with the row number and **nothing is saved**; delivered-before-ordered rows show a confirm with the row numbers.
+- Tests: `fixes/guards.test.js` (6, in Pakistan/UTC/New York time). 103+6 pure and 51 emulator tests pass; build passes.
+- Not clicked through in a running app: the popups and the importer screen.
+- **Risk**: low. **Undo**: `git revert`.

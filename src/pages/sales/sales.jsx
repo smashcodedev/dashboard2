@@ -20,6 +20,7 @@ import { useSales } from "../../hooks/Sales/useSales";
 import { useDeleteSales } from "../../hooks/Sales/useDeleteSales";
 import { movementsForSaleChange, DISPATCH_STATUSES, IN_PRODUCTION_STATUSES } from "../../utils/stockModel";
 import { oversellMessage } from "../../api/StockHistory/stockLines";
+import { deliveredBeforeOrderMessage } from "./utils/dateGuards";
 import { useInventory } from "../../hooks/Inventory/useInventory";
 import { useUpdateSaleSimple } from "../../hooks/Sales/useUpdateSalesSimple";
 
@@ -829,6 +830,11 @@ export default function Sales() {
 
       if (underAttemptStatuses.includes(newStatus)) {
         updatePayload.underAttempt = now;
+      }
+
+      if (DELIVERED_STATUSES.includes(newStatus)) {
+        const early = deliveredBeforeOrderMessage(row.date, now);
+        if (early && !window.confirm(early)) return;
       }
 
       // sending more than we have: warn, but allow

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { collection, writeBatch, doc, Timestamp } from "firebase/firestore";
+import { normalizeToTimestamp } from "./normalizeDate";
 import { db } from "../../firebase/firebase";
 import { Loader2, FileJson, CheckCircle, AlertTriangle } from "lucide-react";
 
@@ -13,49 +14,6 @@ export default function FirestoreJsonUploader() {
   // ==========================================
   // 🔥 SAFE DATE NORMALIZER (FIXED FOR DD/MM/YYYY)
   // ==========================================
-  const normalizeToTimestamp = (value) => {
-    
-    // 1. Already Firestore Timestamp
-    if (value instanceof Timestamp) return value;
-
-    // 2. JS Date Object
-    if (value instanceof Date && !isNaN(value.getTime())) {
-      return Timestamp.fromDate(value);
-    }
-
-    // 3. String handling
-    if (typeof value === "string") {
-      // 🚨 FIX: Check for DD/MM/YYYY or DD/MM/YY FIRST
-      // This ensures 01/11/2025 is read as Day:1, Month:11 (Nov 1st)
-      // instead of default JS behavior (Jan 11th)
-      const dmyMatch = value.match(
-        /^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2}|\d{4})$/,
-      );
-
-      if (dmyMatch) {
-        let [, day, month, year] = dmyMatch.map(Number);
-
-        // Handle 2-digit years (e.g., 25 -> 2025)
-        if (year < 100) year += year < 50 ? 2000 : 1900;
-
-        // Create date (Month is 0-indexed in JS, so subtract 1)
-        const date = new Date(year, month - 1, day);
-
-        if (!isNaN(date.getTime())) {
-          return Timestamp.fromDate(date);
-        }
-      }
-
-      // 4. Fallback to standard ISO / RFC date (e.g., 2025-11-01)
-      if (!isNaN(Date.parse(value))) {
-        return Timestamp.fromDate(new Date(value));
-      }
-    }
-
-    // Fallback → return original value untouched
-    return value;
-  };
-
   // ==========================================
   // 📂 READ JSON FILE
   // ==========================================
@@ -124,6 +82,7 @@ export default function FirestoreJsonUploader() {
       const batch = writeBatch(db);
       const colRef = collection(db, collectionName.trim());
 
+      const delivWarn = [];
       jsonData.forEach((item, index) => {
         // 🧹 Clean invalid fields
         let cleanItem = Object.fromEntries(
@@ -132,12 +91,15 @@ export default function FirestoreJsonUploader() {
           ),
         );
 
-        // 🔥 Normalize common date fields
-        ["date", "createdAt", "updatedAt"].forEach((field) => {
-          if (cleanItem[field]) {
-            cleanItem[field] = normalizeToTimestamp(cleanItem[field]);
+        // Normalize date fields. A value that is not a real date stops the whole upload (nothing is saved), instead of saving junk.
+        ["date", "createdAt", "updatedAt", "deliveredAt", "returnedAt", "inProgressAt", "underAttempt"].forEach((field) => {
+          if (cleanItem[field] !== undefined) {
+            const ts = normalizeToTimestamp(cleanItem[field]);
+            if (!ts) throw new Error(`Row ${index + 1}: "${field}" is not a valid date (${JSON.stringify(cleanItem[field])}). Nothing was saved.`);
+            cleanItem[field] = ts;
           }
         });
+        if (cleanItem.deliveredAt && cleanItem.date && cleanItem.deliveredAt.toMillis() < cleanItem.date.toMillis()) delivWarn.push(index + 1);
 
         if (!Object.keys(cleanItem).length) {
           throw new Error(`Invalid document at index ${index}`);
@@ -147,6 +109,7 @@ export default function FirestoreJsonUploader() {
         batch.set(docRef, cleanItem);
       });
 
+      if (delivWarn.length && !window.confirm(`Rows ${delivWarn.slice(0, 20).join(", ")}${delivWarn.length > 20 ? " ..." : ""} have a delivered date earlier than the order date. Upload anyway?`)) { setStatus({ type: "error", message: "Upload cancelled. Nothing was saved." }); return; }
       await batch.commit();
 
       setStatus({
