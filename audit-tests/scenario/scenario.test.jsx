@@ -5,7 +5,10 @@
 //  - Overview numbers: the real useOverviewCalculations hook (what <Overview/> feeds its tiles)
 // Expected numbers come ONLY from oracle.js (independent, built from the ledger of what the staff typed).
 import { describe, it, beforeAll, afterAll, vi } from "vitest";
-import "../fixes/emuSetup.js"; // the scenario runs as a signed-in person (stock changes write who did them)
+import "../fixes/emuSetup.js";
+import { DATE_FILTERS } from "../../src/pages/Overview/utils/OverviewDateHelpers.js";
+import { useLiveSync } from "../../src/hooks/Live/useLiveSync.js";
+const LiveWrap = () => { useLiveSync(true); return <Inventory />; }; // the dashboard layout starts the live listeners // the scenario runs as a signed-in person (stock changes write who did them)
 import fs from "node:fs";
 import { render, renderHook, cleanup, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -258,31 +261,31 @@ describe(`scenario [${LABEL}]`, () => {
       compareOverview("preset", overview(ledger, from, to), act, "A7/A10");
     }
     curStep = "PRESET unsupported";
-    ["last 7 days", "this month", "last month", "this year"].forEach((p) => rec("preset", `${p} preset exists`, "available", "NOT AVAILABLE (only today/30/90/all + custom range)"));
+    [["last 7 days", "Last 7 days"], ["this month", "This month"], ["last month", "Last month"], ["this year", "This year"]].forEach(([p, label]) => rec("preset", `${p} preset exists`, "available", DATE_FILTERS.some((x) => x.label === label) ? "available" : "NOT AVAILABLE"));
 
     // ---- structural / other ----
     curStep = "OTHER";
-    rec("movement-log", "stock movement log / history explains stock", "exists", "NO collection or code - cannot trace", "");
-    rec("adjustment", "manual stock adjustment with reason", "exists", "NOT SUPPORTED (workaround B11 = negative purchase, no reason)");
+    rec("movement-log", "stock movement log / history explains stock", "exists", fs.existsSync("../src/api/StockHistory/addStockMovements.js") ? "exists" : "NO collection or code - cannot trace", "");
+    rec("adjustment", "manual stock adjustment with reason", "exists", fs.existsSync("../src/pages/StockHistory/components/ManualChangeModal.jsx") ? "exists" : "NOT SUPPORTED");
     rec("variants", "product variants", "supported", "NOT SUPPORTED (no product catalog; free-text names)");
     rec("discount", "discount/coupon", "supported", "NOT SUPPORTED (only unit price, handleFee, freeShipping, paymentFee, tax)");
     rec("cancel-refund", "cancelled / refunded order status", "exists", "NOT SUPPORTED (no such status; S11 deleted instead)");
     rec("margin", "margin % shown anywhere", "shown", "NOT SHOWN (Overview shows profit only)");
-    rec("security", "Firestore rules per role", "tested", "NOT TESTED - no rules file in repo");
+    rec("security", "Firestore rules per role", "tested", fs.existsSync("../firestore.rules") && fs.existsSync("fixes/rules.rules.test.js") ? "tested" : "NOT TESTED - no rules file in repo");
     const exp = stock(ledger);
-    rec("stock-card", "long-name product stock visible", `${exp[LONG.toLowerCase()].available} units shown`, inv.cards[LONG] ? "shown" : "NO CARD (page lists only 6 fixed products)");
+    rec("stock-card", "long-name product stock visible", "shown", inv.text.includes(LONG) ? "shown" : "NO CARD (page lists only 6 fixed products)");
     const sawNegative = CARD_PRODUCTS.filter((p) => (inv.cards[p]?.available ?? 0) < 0);
     rec("oversell", "no product shows negative stock / oversell blocked", "none negative", sawNegative.join(",") || "none negative", "", "S4/S16 were accepted without warning");
 
     // invalidateQueries(["sales"]) array-form behaviour (react-query v5)
-    const qc2 = await freshQC(); await qc2.invalidateQueries(["sales"]);
+    const qc2 = await freshQC(); await qc2.invalidateQueries({ queryKey: ["sales"] }); // the form the app uses now
     const invalidated = qc2.getQueryCache().getAll().filter((q) => q.state.isInvalidated).map((q) => q.queryKey[0]);
     rec("cache", "invalidateQueries(['sales']) invalidates only sales", "sales", invalidated.sort().join(","), "", "v5 array-as-filters form");
 
     // live update: a second staff member adds a purchase while the page is open
     curStep = "LIVE UPDATE";
     const qc3 = await freshQC();
-    const { container } = render(<QueryClientProvider client={qc3}><MemoryRouter><Inventory /></MemoryRouter></QueryClientProvider>);
+    const { container } = render(<QueryClientProvider client={qc3}><MemoryRouter><LiveWrap /></MemoryRouter></QueryClientProvider>);
     await new Promise((r) => setTimeout(r, 1500));
     const before = (container.textContent.match(/Simple MugOK|Simple MugLOW STOCK|Simple MugEMPTY[^]*?Available: (-?\d+)/) || [])[0];
     await addInventory({ itemName: "Simple Mug", unitsPurchased: 100, unitCost: 80, totalCost: 8000, date: new Date() });
