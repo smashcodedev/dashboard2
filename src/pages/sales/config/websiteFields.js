@@ -189,7 +189,7 @@ const websiteFields = [
         name: "type",
         label: "Product Category",
         type: "select",
-        options: ["Mug", "Crochet"],
+        options: ["Mug"],
         disabled: true, // read-only — set at creation, decides productType options
       },
       {
@@ -200,12 +200,6 @@ const websiteFields = [
           "Simple Mug",
           "Magic Mug",
           "Window Mug",
-          "Crochet shoulder bag",
-          "Crochet ruffle bag",
-          "Crochet mesh bag",
-          "Crochet rose flower bag",
-          "Crochet gajras",
-          "Crochet keyrings",
         ],
         required: true, // back to editable, as it originally was
       },

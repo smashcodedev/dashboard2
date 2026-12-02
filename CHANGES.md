@@ -226,3 +226,13 @@ How to run the tests: `cd audit-tests && npm run test:fixes:pk` (also `:utc`, `:
 - **Test**: `fixes/live.emu.test.jsx` (new purchase and sale appear in the cache, a delete disappears, nothing arrives after unmount). 48 emulator tests pass; build passes.
 - **Not measured**: the plan asked for a reads-per-page count before and after; I did not build that. The first load still reads each big list twice (the page query and the listener), so check Firebase Usage over a few days.
 - **Risk**: medium (live listeners). **Undo**: `git revert`.
+
+---
+
+## Step 11: crochet removed (you asked for all of it, not only the approved list)
+
+- Removed from: the sales form (category and 6 items, crochet fields, label switch), the website window, the new-purchase choices ("Crochet Item (Gajra)/(Bag)"), the Daraz commission rates, the cost code (`calculateSalesValues`, `calculateFinancials`: labour and packing are now always 0) and the file `crochetStaticConfig.js` (deleted).
+- **Old data is untouched.** The 6 old crochet sales stay in the database and in all totals, Overview and charts (those use the saved numbers). Old purchase rows named "Crochet Item ..." still show.
+- **Consequence:** the cost of an old crochet sale can no longer be recalculated, so editing a **money field** of one now shows an error and saves nothing. Other fields (name, phone, status ...) still edit normally.
+- Tests: `fixes/crochet.emu.test.js` (forms have no crochet; money edit refused and unchanged; name edit works). 50 emulator and 103 pure tests pass; build passes.
+- **Undo**: `git revert` (restores the deleted file too).

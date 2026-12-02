@@ -1,5 +1,4 @@
 import { getCostingByDate } from "../../utils/getCostingByDate";
-import { CROCHET_STATIC_CONFIG } from "../config/crochetStaticConfig";
 
 // config/commissionRates.js
 export const COMMISSION_RATES = {
@@ -7,12 +6,6 @@ export const COMMISSION_RATES = {
   "Magic Mug": 0.175,
   "Window Mug": 0.175,
 
-  "Crochet shoulder bag": 0.17,
-  "Crochet ruffle bag": 0.17,
-  "Crochet mesh bag": 0.17,
-  "Crochet rose flower bag": 0.17,
-  "Crochet gajras": 0.20,
-  "Crochet keyrings": 0.15,
 };
 
 // fallback if a product isn't in the table yet — avoids NaN/undefined math
@@ -24,8 +17,8 @@ export const getCostingWarnings = ({ platform, productType, date, costingConfig,
   if (platform === "daraz" && COMMISSION_RATES[productType] === undefined) {
     warnings.push(`There is no Daraz commission rate for "${productType}". The commission will be Rs 0.`);
   }
-  if (!isSelf && !String(productType || "").startsWith("Crochet")) {
-    const costing = getCostingByDate(date, [...(costingConfig || []), CROCHET_STATIC_CONFIG]);
+  if (!isSelf) {
+    const costing = getCostingByDate(date, costingConfig || []);
     if (!costing?.designCost) warnings.push("No Design cost was found in Inventory for this date. The design cost will be Rs 0.");
     if (productType && costing?.products?.[productType] === undefined) warnings.push(`No purchase price was found in Inventory for "${productType}". The product cost will be Rs 0.`);
   }
@@ -49,11 +42,10 @@ export const calculateSalesValues = ({
   costingConfig, // NEW param
 }) => {
 
-  const mergedConfig = [...(costingConfig || []), CROCHET_STATIC_CONFIG];
+  const mergedConfig = costingConfig || [];
   const costing = getCostingByDate(date, mergedConfig);
-  const isCrochet = productType?.startsWith("Crochet");
-  const labourCost = isCrochet ? (costing?.labourCost?.[productType] || 0) * quantity : 0;
-  const packingCost = isCrochet ? (costing?.packingCost?.[productType] || 0) * quantity : 0;
+  const labourCost = 0; // crochet is retired
+  const packingCost = 0;
 
 
   if (isSelf) {

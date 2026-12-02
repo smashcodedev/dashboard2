@@ -194,22 +194,15 @@ export default function AddSales() {
         if (field.name === "productType") {
           if (!productCategory) return null; // nothing picked yet → hide
 
-          const options = (field.options || []).filter((opt) =>
-            productCategory === "Crochet"
-              ? opt.startsWith("Crochet")
-              : !opt.startsWith("Crochet")
-          );
+          const options = (field.options || []).filter((opt) => !opt.startsWith("Crochet")); // crochet is retired
           return { ...field, options };
         }
-        if (field.name === "labourCost" || field.name === "packingCost") {
-          // only relevant for crochet — hide entirely for mugs / nothing selected
-          return productCategory === "Crochet" ? field : null;
-        }
+        if (field.name === "labourCost" || field.name === "packingCost") return null; // crochet only, retired
 
         if (field.name === "productCost") {
           return {
             ...field,
-            label: productCategory === "Crochet" ? "Product Cost" : "Mug Cost",
+            label: "Mug Cost",
           };
         }
 
