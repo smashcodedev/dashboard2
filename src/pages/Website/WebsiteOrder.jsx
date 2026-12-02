@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo } from "react";
+import { confirmDialog, promptDialog } from "../../components/Modal/dialogs";
 import { Loader2 } from "lucide-react";
 import { EditableSmartTable } from "../../components/Table/Table";
 import { useWebsiteOrders } from "../../hooks/website/useWebsiteOrders";
@@ -30,7 +31,7 @@ function WebsiteOrder() {
   console.log(orderWebsite);
 
   const handleAddToSales = useCallback(
-    (order) => {
+    async (order) => {
       if (!order || addingId) return;
       const { lines, ...rest } = order; // one sale per product of the website order
       if (!lines?.length) return;
@@ -38,9 +39,7 @@ function WebsiteOrder() {
       const dup = findPossibleDuplicate(lines[0], Sales, { by: "date" });
       if (
         dup &&
-        !window.confirm(
-          "A sale with the same phone, product and amount was already added from another website order at almost the same time. Add this one too?"
-        )
+        !(await confirmDialog({ title: "Possible duplicate", message: "A sale with the same phone, product and amount was already added from another website order at almost the same time. Add this one too?", confirmText: "Add this one too" }))
       ) {
         return;
       }

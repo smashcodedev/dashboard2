@@ -14,22 +14,24 @@ const lines = async () => (await getDocs(collection(db, "stockMovements"))).docs
 beforeEach(async () => { await wipe(); await buy("Magic Mug", 20); await buy("Thermocol Sheet", 50); await buy("Single Flyer", 50); });
 
 describe("oversell warning", () => {
-  it("20 mugs, 5 printed, 5 confirmed: selling 12 warns with shelf 15, promised 5, free 10", async () => {
+  it("20 mugs, 5 printed, 5 confirmed: selling 12 warns in plain words (no technical terms)", async () => {
     for (let i = 0; i < 5; i++) await sell({ orderStatus: "Printed" });
     for (let i = 0; i < 5; i++) await sell({ orderStatus: "order-confirm" });
     const m = await oversellMessage({ product: "Magic Mug", qty: 12, kind: "new" });
-    expect(m).toContain("15 Magic Mug on the shelf"); expect(m).toContain("5 promised"); expect(m).toContain("10 free"); expect(m).toContain("selling 12");
-    expect(await oversellMessage({ product: "Magic Mug", qty: 10, kind: "new" })).toBe("");
+    expect(m.title).toBe("Not enough stock");
+    expect(m.message).toBe("You are selling 12 Magic Mug. You have 15 in stock, and 5 of them are already reserved by other orders, so only 10 can still be sold.");
+    expect(m.message).not.toMatch(/promised|free/i);
+    expect(await oversellMessage({ product: "Magic Mug", qty: 10, kind: "new" })).toBeNull();
   });
   it("name matching ignores capitals and spaces", async () => {
-    expect(await oversellMessage({ product: "  MAGIC   mug ", qty: 25, kind: "new" })).not.toBe("");
+    expect(await oversellMessage({ product: "  MAGIC   mug ", qty: 25, kind: "new" })).not.toBeNull();
   });
   it("sending an order warns only when the stock cannot cover it", async () => {
-    expect(await oversellMessage({ product: "Magic Mug", qty: 20, kind: "send" })).toBe("");
-    expect(await oversellMessage({ product: "Magic Mug", qty: 21, kind: "send" })).toContain("Only 20");
+    expect(await oversellMessage({ product: "Magic Mug", qty: 20, kind: "send" })).toBeNull();
+    expect((await oversellMessage({ product: "Magic Mug", qty: 21, kind: "send" })).message).toBe("You are sending 21 Magic Mug but only 20 are in stock.");
   });
   it("an unknown product warns (0 on the shelf)", async () => {
-    expect(await oversellMessage({ product: "Mystery Mug", qty: 1, kind: "new" })).toContain("0 Mystery Mug on the shelf");
+    expect((await oversellMessage({ product: "Mystery Mug", qty: 1, kind: "new" })).message).toContain("You have 0 in stock");
   });
 });
 

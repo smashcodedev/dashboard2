@@ -1,4 +1,5 @@
 import { formatPkDate } from "../../../utils/pkTime";
+import { confirmDialog, promptDialog } from "../../../components/Modal/dialogs";
 import { deliveredBeforeOrderMessage } from "../utils/dateGuards";
 import { useEffect, useMemo, useState } from "react";
 import { Pencil, Check, X, Calendar as CalendarIcon, Loader2 } from "lucide-react";
@@ -128,7 +129,7 @@ const SalesDetailModal = ({ sale, onClose }) => {
     if (field.name === "date" || field.name === "deliveredAt") {
       const cur = currentSale();
       const msg = deliveredBeforeOrderMessage(field.name === "date" ? formData.date : cur.date, field.name === "deliveredAt" ? formData.deliveredAt : cur.deliveredAt);
-      if (msg && !window.confirm(msg)) return;
+      if (msg && !(await confirmDialog({ title: "Delivered before it was ordered", message: msg, confirmText: "Save anyway" }))) return;
     }
     try {
       if (field.type === "image" && tempFiles.length > 0) {

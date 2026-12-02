@@ -276,3 +276,11 @@ You asked to keep crochet removed but bring back the old hardcoded values. The o
 ## Stock boxes: original look back, extra numbers in a dropdown
 
 The Inventory boxes look as before: name and status (EMPTY at 1 or less, LOW STOCK at 10 or less, by **Available**), Purchased, Sold, Damaged, **Available**, Returned Fine Available. The numbers I added (On shelf, In production, Promised, Free, and "(oversold)") are inside a closed **More details** dropdown on each box. A box still turns red for an unknown product name or when Free is below 0. Emulator tests updated for this; **not re-run yet** (my test emulator was in use).
+
+---
+
+## Real popups, plain words
+
+- New `components/Modal/dialogs.jsx`: `confirmDialog` and `promptDialog` are in-page popups (title, text, Cancel / action button, Esc closes). They replace the browser's `window.confirm` / `window.prompt` for: the oversell warnings (Add Sale, website order, sending an order), the pre-save checks and possible-duplicate questions, the delivered-before-ordered warning (Sales list, detail popup, importer), and the reason questions when deleting a sale or deleting / changing a purchase (the reason box shows an error until you write at least 3 letters).
+- Oversell wording has no technical terms: "Not enough stock. You are selling 60 Magic Mug. You have 33 in stock, and 27 of them are already reserved by other orders, so only 6 can still be sold." and "You are sending 21 Magic Mug but only 20 are in stock."
+- Checked in the running app: the Add Sale popup shows and Cancel keeps the form. Oversell tests updated; emulator suite not re-run yet. Helper script used for the edit: `audit-tests/run/apply-dialogs.cjs` (one-off).

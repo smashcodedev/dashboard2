@@ -55,20 +55,26 @@ export async function purchaseChangeLines(oldP, newP, { id = "", reason = "" } =
 }
 
 /**
- * Warn before selling more than we have. Returns a message, or "" when it is fine.
+ * Warn before selling more than we have. Returns { title, message } for a popup, or null when it is fine.
  * kind "new": a new order that will be promised (compares with FREE stock).
  * kind "send": an order moving to In-Progress (compares with what is left after sending).
  */
 export async function oversellMessage({ product, qty, kind = "new", stock }) {
   const n = parseInt(qty, 10) || 0;
   const key = normalizeName(product);
-  if (!key || !n) return "";
+  if (!key || !n) return null;
   const st = stock || (await readStockNow());
   const r = st[key] || { shelf: 0, promised: 0, free: 0, available: 0, inProduction: 0 };
   if (kind === "send") {
-    return r.available - n < 0 ? `Only ${r.available} ${product} in stock, you are sending ${n}. Continue anyway?` : "";
+    return r.available - n < 0
+      ? { title: "Not enough stock", message: `You are sending ${n} ${product} but only ${Math.max(r.available, 0)} are in stock.` }
+      : null;
   }
-  return n > r.free ? `${r.shelf} ${product} on the shelf, ${r.promised} promised, ${r.free} free. You are selling ${n}. Continue anyway?` : "";
+  if (n <= r.free) return null;
+  return {
+    title: "Not enough stock",
+    message: `You are selling ${n} ${product}. You have ${r.shelf} in stock${r.promised ? `, and ${r.promised} of them are already reserved by other orders` : ""}, so only ${Math.max(r.free, 0)} can still be sold.`,
+  };
 }
 
 export { DISPATCH_STATUSES };

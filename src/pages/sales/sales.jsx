@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { confirmDialog, promptDialog } from "../../components/Modal/dialogs";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   CheckCircle2,
@@ -364,12 +365,12 @@ export default function Sales() {
 
 
   // Delete sale
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     const target = entries.find((e) => e.id === id);
     let reason = "";
     if (target && (movementsForSaleChange(target, null).length > 0 || IN_PRODUCTION_STATUSES.includes(target.orderStatus))) {
-      reason = (window.prompt("Deleting this sale changes stock (sent orders go back; a printed mug is written off). Why are you deleting it? (required, it goes in Stock History)") || "").trim();
-      if (reason.length < 3) { alert("A reason is required to delete this sale."); return; }
+      reason = await promptDialog({ title: "Why are you deleting this sale?", message: "Deleting it changes your stock (a sent order goes back, a printed mug is written off). The reason is saved in Stock History.", placeholder: "For example: customer cancelled after printing", confirmText: "Delete sale" });
+      if (!reason) return;
     }
     setEntries((prev) => prev.filter((e) => e.id !== id));
     setShowToast(true);
@@ -834,13 +835,13 @@ export default function Sales() {
 
       if (DELIVERED_STATUSES.includes(newStatus)) {
         const early = deliveredBeforeOrderMessage(row.date, now);
-        if (early && !window.confirm(early)) return;
+        if (early && !(await confirmDialog({ title: "Delivered before it was ordered", message: early, confirmText: "Save anyway" }))) return;
       }
 
       // sending more than we have: warn, but allow
       if (!DISPATCH_STATUSES.includes(currentStatus) && DISPATCH_STATUSES.includes(newStatus)) {
         const over = await oversellMessage({ product: row.productType, qty: row.quantity, kind: "send" });
-        if (over && !window.confirm(over)) return;
+        if (over && !(await confirmDialog({ title: over.title, message: over.message, confirmText: "Continue anyway" }))) return;
       }
 
       setLocalStatus(newStatus);

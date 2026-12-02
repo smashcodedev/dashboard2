@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { confirmDialog, promptDialog } from "../../components/Modal/dialogs";
 import { collection, writeBatch, doc, Timestamp } from "firebase/firestore";
 import { normalizeToTimestamp } from "./normalizeDate";
 import { db } from "../../firebase/firebase";
@@ -109,7 +110,7 @@ export default function FirestoreJsonUploader() {
         batch.set(docRef, cleanItem);
       });
 
-      if (delivWarn.length && !window.confirm(`Rows ${delivWarn.slice(0, 20).join(", ")}${delivWarn.length > 20 ? " ..." : ""} have a delivered date earlier than the order date. Upload anyway?`)) { setStatus({ type: "error", message: "Upload cancelled. Nothing was saved." }); return; }
+      if (delivWarn.length && !(await confirmDialog({ title: "Delivered before it was ordered", message: `Rows ${delivWarn.slice(0, 20).join(", ")}${delivWarn.length > 20 ? " ..." : ""} have a delivered date earlier than the order date. Upload anyway?`, confirmText: "Upload anyway" }))) { setStatus({ type: "error", message: "Upload cancelled. Nothing was saved." }); return; }
       await batch.commit();
 
       setStatus({

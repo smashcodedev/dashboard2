@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { confirmDialog, promptDialog } from "../../../components/Modal/dialogs";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { ArrowLeft } from "lucide-react";
@@ -235,12 +236,12 @@ export default function AddSales() {
       costingConfig: COSTING_CONFIG,
       isSelf: data.platform === "self",
     });
-    if (warnings.length && !window.confirm(warnings.join(" ") + " Save anyway?")) return;
+    if (warnings.length && !(await confirmDialog({ title: "Check before saving", message: warnings.join("\n"), confirmText: "Save anyway" }))) return;
 
     const dup = findPossibleDuplicate({ ...data, totalAmount: computed.totalAmount }, Sales, { by: "created" });
     if (
       dup &&
-      !window.confirm("Possible duplicate: a sale with the same phone, product and amount was saved in the last 10 minutes. Save this one too?")
+      !(await confirmDialog({ title: "Possible duplicate", message: "A sale with the same phone, product and amount was saved in the last 10 minutes. Save this one too?", confirmText: "Save this one too" }))
     ) {
       return;
     }
@@ -248,7 +249,7 @@ export default function AddSales() {
     // warn (not block) when selling more than is free
     if (data.platform !== "self") {
       const over = await oversellMessage({ product: data.productType, qty: data.quantity, kind: "new" });
-      if (over && !window.confirm(over)) return;
+      if (over && !(await confirmDialog({ title: over.title, message: over.message, confirmText: "Continue anyway" }))) return;
     }
 
     const dataWithHistoryi = {

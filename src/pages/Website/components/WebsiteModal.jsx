@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { confirmDialog, promptDialog } from "../../../components/Modal/dialogs";
 import { oversellMessage } from "../../../api/StockHistory/stockLines";
 import { useForm } from "react-hook-form";
 import websiteFields from "./WebsiteOrderFields";
@@ -138,7 +139,7 @@ export default function WebsiteOrderModal({ editData, onSave }) {
     }
     for (const l of lines) {
       const over = await oversellMessage({ product: l.productType, qty: l.quantity, kind: "new" });
-      if (over && !window.confirm(over)) return;
+      if (over && !(await confirmDialog({ title: over.title, message: over.message, confirmText: "Continue anyway" }))) return;
     }
     onSave({ ...first, lines });
   };
