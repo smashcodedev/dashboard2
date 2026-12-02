@@ -6,7 +6,7 @@ function useAddPayments() {
   const { mutate: addPayment, isPending: isLoading } = useMutation({
     mutationFn: addPaymentApi,
     onSuccess: () => {
-      queryClient.invalidateQueries(["payments"]);
+      queryClient.invalidateQueries({ queryKey: ["payments"] });
     },
   });
 

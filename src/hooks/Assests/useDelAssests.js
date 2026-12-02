@@ -6,7 +6,7 @@ function useDelAssests() {
   const { mutate: deleteAssests, isPending: isLoading } = useMutation({
     mutationFn: deleteAssestsApi,
     onSuccess: () => {
-      queryClient.invalidateQueries(["assests"]);
+      queryClient.invalidateQueries({ queryKey: ["assests"] });
     },
   });
 

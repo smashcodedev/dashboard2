@@ -6,7 +6,7 @@ function useAddInventory() {
   const { mutate: addInventory, isPending: isLoading } = useMutation({
     mutationFn: addInventoryApi,
     onSuccess: () => {
-      queryClient.invalidateQueries(["inventory"]);
+      queryClient.invalidateQueries({ queryKey: ["inventory"] });
     },
   });
 

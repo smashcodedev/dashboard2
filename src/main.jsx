@@ -5,7 +5,8 @@ import "./index.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "./context/AuthContext.jsx";
 
-const queryClient = new QueryClient();
+// Do not re-read everything every time you return to the tab; data stays fresh 5 minutes (the Refresh button and live listeners keep it current).
+const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, staleTime: 5 * 60 * 1000 } } });
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

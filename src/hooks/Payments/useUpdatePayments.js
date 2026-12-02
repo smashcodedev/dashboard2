@@ -25,8 +25,8 @@ export function useUpdatePayments() {
     mutationFn: ({ paymentId, updatedData, previousOrderIds }) =>
       updatePaymentApi({ paymentId, updatedData, previousOrderIds }),
     onSuccess: () => {
-      queryClient.invalidateQueries(["payments"]);
-      queryClient.invalidateQueries(["sales"]);
+      queryClient.invalidateQueries({ queryKey: ["payments"] });
+      queryClient.invalidateQueries({ queryKey: ["sales"] });
     },
   });
 

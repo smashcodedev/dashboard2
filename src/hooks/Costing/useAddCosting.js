@@ -6,7 +6,7 @@ function useAddCosting() {
   const { mutate: addCosting, isPending: isLoading } = useMutation({
     mutationFn: addCostingApi,
     onSuccess: () => {
-      queryClient.invalidateQueries(["costing"]);
+      queryClient.invalidateQueries({ queryKey: ["costing"] });
     },
   });
 

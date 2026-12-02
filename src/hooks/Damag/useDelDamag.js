@@ -6,7 +6,7 @@ function useDelDamag() {
   const { mutate: deleteDamag, isPending: isLoading } = useMutation({
     mutationFn: deleteDamagApi,
     onSuccess: () => {
-      queryClient.invalidateQueries(["damag"]);
+      queryClient.invalidateQueries({ queryKey: ["damag"] });
     },
   });
 

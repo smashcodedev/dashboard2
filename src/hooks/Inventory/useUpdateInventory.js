@@ -5,7 +5,7 @@ function useUpdateInventory() {
   const queryClient = useQueryClient();
   const { mutate: updateInventory, isPending: isLoading } = useMutation({
     mutationFn: updateInventoryApi,
-    onSuccess: () => queryClient.invalidateQueries(["inventory"]),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["inventory"] }),
   });
 
   return { updateInventory, isLoading };

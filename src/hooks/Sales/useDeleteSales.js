@@ -6,7 +6,7 @@ function useDeleteSales() {
   const { mutate: deleteSale, isPending: isLoading } = useMutation({
     mutationFn: deleteSaleApi,
     onSuccess: () => {
-      queryClient.invalidateQueries(["sales"]);
+      queryClient.invalidateQueries({ queryKey: ["sales"] });
     },
   });
 

@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
+import { useQueryClient, useIsFetching } from "@tanstack/react-query";
+import { useLiveSync } from "../../hooks/Live/useLiveSync";
 import { motion, AnimatePresence } from "framer-motion";
 import imgs from "../../../public/logo.png";
 import user from "../../../public/user.jfif";
@@ -16,9 +18,13 @@ import {
   BoomBox,
   Car,
   History,
+  RefreshCw,
 } from "lucide-react";
 
 const DashboardLayout = () => {
+  const queryClient = useQueryClient();
+  const fetching = useIsFetching() > 0;
+  useLiveSync(true);
   const [darkMode, setDarkMode] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
@@ -170,6 +176,9 @@ const DashboardLayout = () => {
           </div>
 
           <div className="flex items-center gap-3 lg:gap-6">
+            <button onClick={() => queryClient.invalidateQueries()} title="Reload the latest data" data-testid="refresh-button" className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white border text-sm font-semibold text-slate-600 hover:bg-slate-100">
+              <RefreshCw size={16} className={fetching ? "animate-spin" : ""} /> Refresh
+            </button>
             <div
               className="w-10 h-10 rounded-full bg-cover bg-center border-4 border-blue-900 cursor-pointer shadow-lg"
               style={{ backgroundImage: `url(${user})` }}

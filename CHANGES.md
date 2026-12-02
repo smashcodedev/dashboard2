@@ -214,3 +214,15 @@ How to run the tests: `cd audit-tests && npm run test:fixes:pk` (also `:utc`, `:
 
 **Tests**: `fixes/oversell.emu.test.js` (6: the 20 blank/5 printed/5 confirmed example, name matching, send check, unknown product, write-off on delete, no write-off for confirmed or sent). All 47 emulator tests pass; scenario unchanged at 258 failures in Pakistan time; build passes. The Overview rule changes have no own unit test (the scenario has no case that hits them); please check one Fine Declined sale and one damage-cost sale on the Overview.
 **Risk**: medium (changes Overview profit numbers; adds popups). **Undo**: `git revert`.
+
+---
+
+## Step 10: no re-read on tab return, Refresh button, live stock (S8)
+
+- `main.jsx`: the query client no longer re-reads everything when you return to the tab; data stays fresh for 5 minutes.
+- **Refresh button** in the top bar (spins while loading): reloads everything on demand.
+- **Live lists** (`hooks/Live/useLiveSync.js`, started once in `DashboardLayout`): one listener each on purchases and sales. A change made in another browser shows in the stock boxes and lists within seconds; after the first load only changed documents are read. Listeners close when you log out or leave the layout. Stock History refreshes when either list changes.
+- All `invalidateQueries(["x"])` calls now use `{ queryKey: ["x"] }` (the array form invalidated every query). Deleting a purchase now refreshes its list.
+- **Test**: `fixes/live.emu.test.jsx` (new purchase and sale appear in the cache, a delete disappears, nothing arrives after unmount). 48 emulator tests pass; build passes.
+- **Not measured**: the plan asked for a reads-per-page count before and after; I did not build that. The first load still reads each big list twice (the page query and the listener), so check Firebase Usage over a few days.
+- **Risk**: medium (live listeners). **Undo**: `git revert`.
