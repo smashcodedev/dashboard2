@@ -55,6 +55,7 @@
 // };
 
 import { getCostingByDate } from "./getCostingByDate";
+import { CROCHET_STATIC_CONFIG } from "../AddSales/config/crochetStaticConfig";
 import { COMMISSION_RATES, DEFAULT_COMMISSION_RATE } from "../AddSales/utils/calculateSalesValues";
 
 /**
@@ -78,18 +79,20 @@ export const calculateSalesValues = ({
   const jsDate =
     date?.toDate instanceof Function ? date.toDate() : new Date(date);
 
-  const mergedConfig = COSTING_CONFIG || [];
+  // crochet costs aren't in Inventory — merge in the static config just like AddSales does
+  const mergedConfig = [...(COSTING_CONFIG || []), CROCHET_STATIC_CONFIG];
   const costing = getCostingByDate(jsDate, mergedConfig);
 
+  const isCrochet = productType?.startsWith("Crochet");
 
   const productCost = costing?.products[productType] * quantity || 0;
   const addtionalCostProfit = additionalCost && additionalCostUsed ? additionalCost - additionalCostUsed : additionalCost || 0;
 
   // ASSUMPTION — flagging this, see note below
-  const designCost = (costing?.designCost || 0) * quantity;
+  const designCost = isCrochet ? 0 : (costing?.designCost || 170) * quantity; // the old Rs 170 fallback, as before
 
-  const labourCost = 0; // crochet is retired
-  const packingCost = 0;
+  const labourCost = isCrochet ? (costing?.labourCost?.[productType] || 0) * quantity : 0;
+  const packingCost = isCrochet ? (costing?.packingCost?.[productType] || 0) * quantity : 0;
 
   const darazCommissionRate =
     platform === "daraz"

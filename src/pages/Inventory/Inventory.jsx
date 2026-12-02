@@ -40,6 +40,8 @@ const CATEGORIES = [
   "Double Flyer",
   "Daraz commission",
   "Design cost",
+  "Crochet Item (Gajra)",
+  "Crochet Item (Bag)"
 ];
 
 const ITEM_STYLES = {

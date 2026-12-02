@@ -264,3 +264,9 @@ How to run the tests: `cd audit-tests && npm run test:fixes:pk` (also `:utc`, `:
 ## Correction after review: self orders are NOT counted in the Overview return loss (as before)
 
 I had made the Return loss count "self" orders too (P5). You asked to keep it as it was: the Overview return loss counts only Daraz, Website and WhatsApp returns. Reverted (`returnsOther` removed from `useOverviewCalculations.js` and `DeliveredShowCase.jsx`). The Rs 60 relief for Fine Declined/broken parcels and damage cost on any status stay. Build passes.
+
+---
+
+## Reverted Step 11 (crochet): everything hardcoded that existed before is back
+
+You asked to bring back all the old hardcoded things. Step 11 is reverted: crochet is back in the sales form, website window, new-purchase choices, the Daraz commission rates (0.17 / 0.20 / 0.15), `crochetStaticConfig.js` (product cost, labour and packing per crochet item) and the cost code. The lock on money edits of old crochet sales is gone. Also restored: the old design-cost fallback **Rs 170** when no Design cost row is found (`calculateFinancials.js`), as it was before my change. The missing-cost warning from Step 6 still shows.

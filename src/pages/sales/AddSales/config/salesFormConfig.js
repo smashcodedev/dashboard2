@@ -40,14 +40,14 @@ const salesFields = [
         name: "type",
         label: "Product Category",
         type: "select",
-        options: ["Mug"],
+        options: ["Mug", "Crochet"],
         required: true,
       },
       {
         name: "productType",
         label: "Product Type",
         type: "select",
-        options: ["Simple Mug", "Magic Mug", "Window Mug"],
+        options: ["Simple Mug", "Magic Mug", "Window Mug", "Crochet shoulder bag", "Crochet ruffle bag", "Crochet mesh bag", "Crochet rose flower bag", "Crochet gajras", "Crochet keyrings"],
         required: true,
       },
 

@@ -68,10 +68,10 @@ describe("design cost uses the same rule, and is the same on a new sale and an e
     const d = P("2025-12-01T12:00");
     expect(calculateEdited({ ...sale, date: d }).designCost).toBe(calculateSalesValues({ ...sale, date: d }).designCost);
   });
-  it("with NO Design cost row at all: 0 on a new sale AND on an edited sale (the edited sale used to get a hard-coded 170)", () => {
+  it("with NO Design cost row at all: a new sale gets 0 and an edited sale gets the old hard-coded Rs 170 (kept as before, at your request); the warning before saving still shows", () => {
     const only = transformCostingData([items[2]]);
     expect(calculateSalesValues({ ...sale, costingConfig: only, date: P("2025-12-01T12:00") }).designCost).toBe(0);
-    expect(calculateEdited({ ...sale, COSTING_CONFIG: only, date: P("2025-12-01T12:00") }).designCost).toBe(0);
+    expect(calculateEdited({ ...sale, COSTING_CONFIG: only, date: P("2025-12-01T12:00") }).designCost).toBe(340);
   });
 });
 
