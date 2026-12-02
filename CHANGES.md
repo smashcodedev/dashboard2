@@ -164,7 +164,21 @@ How to run the tests: `cd audit-tests && npm run test:fixes:pk` (also `:utc`, `:
 - New shared stock rules in `src/utils/stockModel.js` (`computeStock`, `saleEffect`, `movementsForSaleChange`): the same rules the Inventory page uses (a sale takes the mug, one Thermocol sheet per mug and one flyer out from In-Progress onward; reattempt doubles Thermocol and flyers; reattempt with damage takes the mug twice; a Fine returned parcel gives its Thermocol back).
 - New `api/StockHistory/` (`buildMovementLine`, `addStockMovements` saves lines together all or nothing, `fetchStockMovements`) and hooks. `firestore.rules` now also asks for a reason on `purchase-edit`, `purchase-delete`, `sale-edit`, `sale-delete`.
 
-**Not done yet (Step 8c, next):** the app does not write lines by itself yet. Sale status changes, deleting a sale and adding/editing/deleting a purchase will each write their lines in the same save. Until then the history holds the opening balances and manual changes.
+*(Step 8c below now writes the lines by itself.)*
 
 **Tests**: `audit-tests/fixes/stockhistory.test.js` (21 pure, passing in Pakistan/UTC/New York time), `stockhistory.emu.test.jsx` (4, the real page: newest first with Pakistan times, filters, manual change needs a reason and saves the right before/after and my name, opening balances once), 24 rules tests (lines built by the app are accepted for every type). The scenario now also checks that the stock model equals the Inventory page stock boxes at every one of the 60 steps for all 6 products: **360 of 360**.
 **Risk**: low (new page; no existing screen changed except one menu item). **Undo**: `git revert` the commit.
+
+---
+
+## Step 8c: the app writes Stock History lines by itself, in the same save
+
+**What changed**: every save that moves stock now also saves its history lines in the *same* all-or-nothing write (`writeBatch`), so a change can never be saved without its line, or the other way round.
+- Sale status change (e.g. Packed to In-Progress): mug, Thermocol and flyer lines. Moves that do not touch stock (Packed to Pasted) write nothing. Covers the status dropdown, the detail popup and money-path edits (quantity/product).
+- Deleting a sale that had taken stock: put-back lines (`sale-delete`); the page asks for a reason first.
+- Purchase added: `purchase` line. Purchase edited (product or units changed): net `purchase-edit` line, reason asked first (a price-only edit writes nothing). Purchase deleted: `purchase-delete` line, reason asked first.
+- Each line carries who did it (signed-in user), before/after read fresh from the database, the order id and the record id.
+- Code: `api/StockHistory/stockLines.js` (new), `updateSaleRecord.js`, `updateSales.js`, `deleteSales.js`, `addInventory.js`, `updateInventory.js`, `deleteInventory.js`; prompts in `sales.jsx` and `Inventory.jsx`.
+
+**Tests**: `fixes/autolines.emu.test.js` (6: status change lines with right before/after, no-stock change writes nothing, delete puts stock back, never-sent delete writes nothing, purchase add/edit/delete incl. reason refusal leaving nothing half-saved, price-only edit). Emulator tests now run as a signed-in user (`emuSetup.js`). All 36 emulator, 87 pure, 24 rules tests pass; build passes.
+**Risk**: medium (touches every stock-moving save; each now does 2 extra reads of inventory and sales). **Undo**: `git revert` the commit.

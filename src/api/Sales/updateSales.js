@@ -1,6 +1,7 @@
-import { doc, getDoc, updateDoc } from "firebase/firestore";
+import { doc, getDoc, collection, writeBatch } from "firebase/firestore";
 import { db } from "../../firebase/firebase";
 import { buildSaleUpdate } from "./buildSaleUpdate";
+import { saleChangeLines } from "../StockHistory/stockLines";
 
 /**
  * Save an edit of a sale that CHANGES its money (price, quantity, product, platform, date, fees ...) and
@@ -17,7 +18,11 @@ export const updateSalesRecord = async ({ saleId, COSTING_CONFIG, keepCost = fal
   const { normalizedUpdates, calculated } = buildSaleUpdate(snap.data(), updates, COSTING_CONFIG, { keepCost });
 
   // Persist both the changed inputs and the calculated outputs
-  await updateDoc(saleRef, { ...normalizedUpdates, ...calculated });
+  const batch = writeBatch(db);
+  const lines = await saleChangeLines(snap.data(), { ...snap.data(), ...normalizedUpdates }, { saleId, reason: "Sale edited (quantity, product or status)" });
+  lines.forEach((l) => batch.set(doc(collection(db, "stockMovements")), l)); // same save as the edit
+  batch.update(saleRef, { ...normalizedUpdates, ...calculated });
+  await batch.commit();
 
   return { id: saleId, ...normalizedUpdates, ...calculated };
 };

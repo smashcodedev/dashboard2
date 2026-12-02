@@ -18,6 +18,7 @@ import { formatPkDate, pickerDayStart } from "../../utils/pkTime";
 
 import { useSales } from "../../hooks/Sales/useSales";
 import { useDeleteSales } from "../../hooks/Sales/useDeleteSales";
+import { movementsForSaleChange } from "../../utils/stockModel";
 import { useInventory } from "../../hooks/Inventory/useInventory";
 import { useUpdateSaleSimple } from "../../hooks/Sales/useUpdateSalesSimple";
 
@@ -362,10 +363,16 @@ export default function Sales() {
 
   // Delete sale
   const handleDelete = (id) => {
+    const target = entries.find((e) => e.id === id);
+    let reason = "";
+    if (target && movementsForSaleChange(target, null).length > 0) {
+      reason = (window.prompt("This sale had taken stock; deleting it puts the stock back. Why are you deleting it? (required, it goes in Stock History)") || "").trim();
+      if (reason.length < 3) { alert("A reason is required to delete this sale."); return; }
+    }
     setEntries((prev) => prev.filter((e) => e.id !== id));
     setShowToast(true);
     setTimeout(() => setShowToast(false), 3000);
-    deleteSale(id);
+    deleteSale({ saleId: id, reason });
   };
 
   const updateAdInline = (rowId, updated) => {

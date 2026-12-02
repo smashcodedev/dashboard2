@@ -199,12 +199,18 @@ const Inventory = () => {
 
   const handleSave = (newData) => {
     if (editingEntry) {
+      let reason = "";
+      const stockChanged = String(editingEntry.itemName || "").trim().toLowerCase() !== String(newData.itemName || "").trim().toLowerCase() || Number(editingEntry.unitsPurchased) !== Number(newData.unitsPurchased);
+      if (stockChanged) {
+        reason = (window.prompt("This changes your stock. Why are you changing this purchase? (required, it goes in Stock History)") || "").trim();
+        if (reason.length < 3) { alert("A reason is required to change the product or the units."); return; }
+      }
       setEntries((prev) =>
         prev.map((e) =>
           e.id === editingEntry.id ? { ...newData, id: e.id } : e,
         ),
       );
-      updateInventory({ ...newData, id: editingEntry.id });
+      updateInventory({ ...newData, id: editingEntry.id, reason });
     } else {
       const tempId = Date.now().toString();
       setEntries((prev) => [{ ...newData, id: tempId }, ...prev]);
@@ -220,8 +226,10 @@ const Inventory = () => {
 
   const handleDelete = (id) => {
     if (!window.confirm("Are you sure you want to delete this record?")) return;
+    const reason = (window.prompt("Deleting a purchase takes its units out of stock. Why? (required, it goes in Stock History)") || "").trim();
+    if (reason.length < 3) { alert("A reason is required to delete a purchase."); return; }
     setEntries((prev) => prev.filter((item) => item.id !== id));
-    deleteItem(id);
+    deleteItem({ id, reason });
   };
 
 
