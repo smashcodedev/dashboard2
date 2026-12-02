@@ -126,7 +126,7 @@ export default function WebsiteOrderModal({ editData, onSave }) {
     return Sales?.some((sale) => sale?.websiteOrderid === editData?.id);
   }, [Sales, editData]);
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     if (alreadyAdded) return;
 
     // one sale per product of the website order (all saved together, or none)

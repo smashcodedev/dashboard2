@@ -234,7 +234,7 @@ export default function AddSales() {
   /* ===============================
      SUBMIT
   =============================== */
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     const warnings = getCostingWarnings({
       platform: data.platform,
       productType: data.productType,
