@@ -182,3 +182,20 @@ How to run the tests: `cd audit-tests && npm run test:fixes:pk` (also `:utc`, `:
 
 **Tests**: `fixes/autolines.emu.test.js` (6: status change lines with right before/after, no-stock change writes nothing, delete puts stock back, never-sent delete writes nothing, purchase add/edit/delete incl. reason refusal leaving nothing half-saved, price-only edit). Emulator tests now run as a signed-in user (`emuSetup.js`). All 36 emulator, 87 pure, 24 rules tests pass; build passes.
 **Risk**: medium (touches every stock-moving save; each now does 2 extra reads of inventory and sales). **Undo**: `git revert` the commit.
+
+---
+
+## Step 9a: stock page rules (shelf / in production / free, return rules, unknown names, boxes, grand total)
+
+**What changed** (the Inventory page now uses the same stock rules as Stock History, `src/utils/stockModel.js`, instead of its own copy):
+- **S5** Each box shows **On shelf (blank)**, **In production (printed)** (Printed, Pasted, Packed), **Promised** (order-confirm, design-done) and **Free** = shelf - promised. Example: 20 blank mugs, 5 printed, 5 confirmed gives shelf 15, in production 5, free 10. "Sold" is still counted from In-Progress onward, so Stock History numbers are unchanged.
+- **S6 (display)** A box with free below 0 shows **OVERSOLD** in red ("Free: -2 (oversold)"). The warning popup when selling is the next sub-step (9b).
+- **S2** A product name with sales but no purchase (e.g. "Magic Mugs") gets its own red box "Unknown product name" instead of vanishing. Names now ignore capitals and extra spaces ("WIndow Mug" = Window Mug).
+- **S7** Any other product with purchases or sales gets a box after the 6 fixed ones.
+- **S10 / Decision 2a** A Fine Declined or broken parcel adds its Thermocol back, like a Return. Mugs and flyers still do not come back.
+- **S11** Grand Total Investment leaves out Design cost and Daraz commission rows.
+
+**Tests**: `fixes/stockpage.test.js` (16 pure, in Pakistan/UTC/New York), `fixes/stockpage.emu.test.jsx` (5, the real Inventory page: shelf/production/promised/free, oversold, unknown name and new box, grand total, Fine Declined Thermocol). Scenario: Pakistan 258 failures (same as before; the 60 grand-total checks pass again once the oracle ignores rate rows and the scenario reads the new boxes). All 41 emulator and 103 pure tests pass; build passes.
+**Risk**: medium (the numbers on the boxes mean something new). **Undo**: `git revert`.
+
+**Still to do in Step 9 (9b)**: oversell warning popup (AddSales, website modal, status to In-Progress), write-off prompt when deleting or cancelling a Printed order, Rs 60 relief and damage-cost-on-any-status in the Overview returns block (P5, N2).

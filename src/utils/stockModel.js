@@ -2,14 +2,19 @@
 //   available = purchased - sent + returned-and-reusable
 // What leaves stock and when: a sale counts as SENT from the status In-Progress onward.
 
-export const normalizeName = (name = "") => String(name ?? "").trim().toLowerCase();
+export const normalizeName = (name = "") => String(name ?? "").trim().replace(/\s+/g, " ").toLowerCase();
 
 export const DISPATCH_STATUSES = [
   "In-Progress", "Return", "Delivered", "Reattempt-In-Progress", "Reattempt-Delivered", "Reattempt Returned", "Declined", "broken",
 ];
 export const REATTEMPT_STATUSES = ["Reattempt-In-Progress", "Reattempt-Delivered", "Reattempt Returned"];
 // A Fine Thermocol sheet goes back to stock for these statuses (mugs and flyers never do).
-export const THERMOCOL_RETURN_STATUSES = ["Return", "Reattempt Returned"];
+export const THERMOCOL_RETURN_STATUSES = ["Return", "Reattempt Returned", "Declined", "broken"]; // Decision 2: a Fine Declined/broken parcel is the same as a Return
+// Printed onward but not sent yet: the blank mug is already used up ("in production"). Before Printed the order only promises a mug.
+export const IN_PRODUCTION_STATUSES = ["Printed", "Pasted", "Packed"];
+export const PROMISED_STATUSES = ["order-confirm", "design-done"];
+// Rows that are rates, not stock items
+export const NOT_STOCK = ["design cost", "daraz commission"];
 
 export const THERMOCOL = "Thermocol Sheet";
 export const SINGLE_FLYER = "Single Flyer";
@@ -52,11 +57,11 @@ export function saleEffect(sale) {
  */
 export function computeStock(purchases = [], sales = []) {
   const map = {};
-  const row = (name) => (map[normalizeName(name)] ??= { name, purchased: 0, sold: 0, returned: 0, damaged: 0, available: 0 });
+  const row = (name) => (map[normalizeName(name)] ??= { name, purchased: 0, sold: 0, returned: 0, damaged: 0, inProduction: 0, promised: 0, available: 0, shelf: 0, free: 0 });
 
   purchases.forEach((p) => {
     const key = normalizeName(p.itemName);
-    if (!key || key === "design cost") return;
+    if (!key || NOT_STOCK.includes(key)) return;
     row(p.itemName).purchased += Number(p.unitsPurchased || 0);
   });
 
@@ -72,9 +77,14 @@ export function computeStock(purchases = [], sales = []) {
       if (reattempt && hasDamage(sale)) { row(sale.productType).sold += qty; row(sale.productType).damaged += qty; }
     }
     if (THERMOCOL_RETURN_STATUSES.includes(status) && sale.productCondition === "Fine") row(THERMOCOL).returned += qty;
+    if (IN_PRODUCTION_STATUSES.includes(status) && normalizeName(sale.productType)) row(sale.productType).inProduction += qty;
+    if (PROMISED_STATUSES.includes(status) && normalizeName(sale.productType)) row(sale.productType).promised += qty;
   });
 
-  Object.values(map).forEach((r) => { r.available = r.purchased - r.sold + r.returned; });
+  Object.values(map).forEach((r) => { r.available = r.purchased - r.sold + r.returned; // what the Stock History tracks (sent orders only)
+    r.shelf = r.available - r.inProduction; // blank units on the shelf: printed mugs are already used up
+    r.free = r.shelf - r.promised; // blank units not promised to a confirmed order
+  });
   return map;
 }
 

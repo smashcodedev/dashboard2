@@ -100,5 +100,5 @@ export function overview(ledger, from, to) {
   };
 }
 
-export const grandTotalInvestment = (ledger) => ledger.buys.filter((b) => !b.deleted).reduce((t, b) => t + b.units * b.cost, 0);
+export const grandTotalInvestment = (ledger) => ledger.buys.filter((b) => !b.deleted && !["design cost", "daraz commission"].includes(String(b.product).trim().toLowerCase())).reduce((t, b) => t + b.units * b.cost, 0); // rate rows are not purchases (S11)
 export { CARD_PRODUCTS };

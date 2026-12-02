@@ -24,6 +24,7 @@ import { SmartTable } from "../../components/Table/Table";
 import InventoryTableFooter from "./components/InventoryTableFooter";
 import InventoryModal from "./components/InventoryModel";
 import InventoryHeader from "./components/InventoryHeader";
+import { computeStock, normalizeName as normName } from "../../utils/stockModel";
 import { DeleteConfirmModal } from "../sales/components/DeleteConfirm";
 
 /* ================= CONFIG ================= */
@@ -234,315 +235,31 @@ const Inventory = () => {
 
 
   const grandTotal = useMemo(
-    () => entries.reduce((acc, curr) => acc + Number(curr.totalCost || 0), 0),
+    () => entries.reduce((acc, curr) => (["design cost", "daraz commission"].includes(normName(curr.itemName)) ? acc : acc + Number(curr.totalCost || 0)), 0),
     [entries],
   );
 
+  // One set of stock rules, shared with the Stock History (src/utils/stockModel.js)
   const stockSummary = useMemo(() => {
     if (isInitialLoading) return [];
-
-    const map = {};
-
-    const DISPATCH_STATUSES = [
-      "In-Progress",
-      "Return",
-      "Delivered",
-      "Reattempt-In-Progress",
-      "Reattempt-Delivered",
-      "Reattempt Returned",
-      "Declined",
-      "broken"
-    ];
-
-    // ---------- PURCHASES ----------
-    entries.forEach((item, index) => {
-      const key = normalizeName(item.itemName);
-      if (!key || key === "design cost") return;
-
-      map[key] ??= {
-        itemName: item.itemName,
-        totalPurchased: 0,
-        totalSold: 0,
-        returnAdded: 0, // only thermocol will use this
-        damagedUnits: 0,
-      };
-
-      map[key].totalPurchased += Number(item.unitsPurchased || 0);
-      // console.log(
-      //   `[PURCHASE] #${index}`,
-      //   key,
-      //   "Units Purchased:",
-      //   item.unitsPurchased,
-      //   "Total Purchased:",
-      //   map[key].totalPurchased,
-      // );
-    });
-
-    // console.log("---- SALES ----");
-    // ---------- SALES ----------
-
-    // salesData.forEach((sale, index) => {
-    //   const qty = parseInt(sale.quantity, 10) || 0;
-
-    //   if (!qty) {
-    //     console.log(
-    //       `[SKIP] Sale #${index} skipped due to invalid qty:`,
-    //       sale.quantity,
-    //     );
-    //     return;
-    //   }
-
-    //   const status = sale.orderStatus || "";
-
-    //   // ===============================
-    //   // THERMOCOL
-    //   // ===============================
-    //   const thermoKey = normalizeName("Thermocol Sheet");
-    //   map[thermoKey] ??= {
-    //     itemName: "Thermocol Sheet",
-    //     totalPurchased: 0,
-    //     totalSold: 0,
-    //     returnAdded: 0,
-    //     soldFromReturns: 0,
-    //     soldFromPurchased: 0,
-    //   };
-
-    //   if (DISPATCH_STATUSES.includes(status)) {
-    //     const thermoSold =
-    //       status === "Reattempt-In-Progress" ||
-    //         status === "Reattempt-Delivered" ||
-    //         status === "Reattempt Returned"
-    //         ? qty * 2
-    //         : qty * 1;
-    //     map[thermoKey].totalSold += thermoSold;
-    //   }
-
-
-
-    //   if (
-    //     (status === "Return" || status === "Reattempt Returned") &&
-    //     sale.productCondition === "Fine"
-    //   ) {
-    //     map[thermoKey].returnAdded += qty;
-    //   }
-
-    //   // ===============================
-    //   // FLYERS
-    //   // ===============================
-    //   if (DISPATCH_STATUSES.includes(status)) {
-    //     const flyerKey =
-    //       qty <= 2
-    //         ? normalizeName("Single Flyer")
-    //         : normalizeName("Double Flyer");
-
-    //     map[flyerKey] ??= {
-    //       itemName: flyerKey,
-    //       totalPurchased: 0,
-    //       totalSold: 0,
-    //     };
-
-    //     const flyerSold =
-    //       status === "Reattempt-In-Progress" ||
-    //         status === "Reattempt-Delivered" ||
-    //         status === "Reattempt Returned"
-    //         ? 2
-    //         : 1;
-
-    //     map[flyerKey].totalSold += flyerSold;
-
-    //     // console.log(
-    //     //   `[FLYER] #${index}`,
-    //     //   flyerKey,
-    //     //   "Qty:",
-    //     //   qty,
-    //     //   "Sold added:",
-    //     //   flyerSold,
-    //     //   "Total sold so far:",
-    //     //   map[flyerKey].totalSold,
-    //     // );
-    //   }
-
-    //   // ===============================
-    //   // MUGS / PRODUCTS
-    //   // ===============================
-    //   const productKey = normalizeName(sale.productType);
-    //   map[productKey] ??= {
-    //     itemName: sale.productType,
-    //     totalPurchased: 0,
-    //     totalSold: 0,
-    //     returnAdded: 0,
-    //   };
-
-    //   if (DISPATCH_STATUSES.includes(status)) {
-    //     map[productKey].totalSold += qty;
-    //     console.log(
-    //       `[PRODUCT] #${index}`,
-    //       productKey,
-    //       "Qty sold:",
-    //       qty,
-    //       "Total sold so far:",
-    //       map[productKey].totalSold,
-    //     );
-    //   }
-
-    //   if (status === "Return" && sale.productCondition === "Fine") {
-    //     map[productKey].returnAdded += 0; // optional, can skip if you don't track mugs return
-    //   }
-    // });
-
-    salesData.forEach((sale, index) => {
-      const qty = parseInt(sale.quantity, 10) || 0;
-
-      if (!qty) {
-        console.log(
-          `[SKIP] Sale #${index} skipped due to invalid qty:`,
-          sale.quantity,
-        );
-        return;
-      }
-
-      const status = sale.orderStatus || "";
-
-      const isReattempt =
-        status === "Reattempt-In-Progress" ||
-        status === "Reattempt-Delivered" ||
-        status === "Reattempt Returned";
-
-      const isDamaged =
-        sale.damageCost !== null &&
-        sale.damageCost !== undefined &&
-        Number(sale.damageCost) > 0;
-
-      // ===============================
-      // THERMOCOL
-      // ===============================
-      const thermoKey = normalizeName("Thermocol Sheet");
-      map[thermoKey] ??= {
-        itemName: "Thermocol Sheet",
-        totalPurchased: 0,
-        totalSold: 0,
-        returnAdded: 0,
-        soldFromReturns: 0,
-        soldFromPurchased: 0,
-      };
-
-      if (DISPATCH_STATUSES.includes(status)) {
-        const thermoSold = isReattempt ? qty * 2 : qty * 1;
-        map[thermoKey].totalSold += thermoSold;
-      }
-
-      if (
-        (status === "Return" || status === "Reattempt Returned") &&
-        sale.productCondition === "Fine"
-      ) {
-        map[thermoKey].returnAdded += qty;
-      }
-
-      // ===============================
-      // FLYERS
-      // ===============================
-      if (DISPATCH_STATUSES.includes(status)) {
-        const flyerKey =
-          qty <= 2
-            ? normalizeName("Single Flyer")
-            : normalizeName("Double Flyer");
-
-        map[flyerKey] ??= {
-          itemName: flyerKey,
-          totalPurchased: 0,
-          totalSold: 0,
-        };
-
-        const flyerSold = isReattempt ? 2 : 1;
-        map[flyerKey].totalSold += flyerSold;
-      }
-
-      // ===============================
-      // MUGS / PRODUCTS
-      // ===============================
-      const productKey = normalizeName(sale.productType);
-      map[productKey] ??= {
-        itemName: sale.productType,
-        totalPurchased: 0,
-        totalSold: 0,
-        returnAdded: 0,
-        damagedUnits: 0,
-      };
-
-      if (DISPATCH_STATUSES.includes(status)) {
-        map[productKey].totalSold += qty;
-        console.log(
-          `[PRODUCT] #${index}`,
-          productKey,
-          "Qty sold:",
-          qty,
-          "Total sold so far:",
-          map[productKey].totalSold,
-        );
-      }
-
-      // ===============================
-      // DAMAGED REATTEMPT EXTRA DEDUCTION
-      // ===============================
-      if (isReattempt && isDamaged) {
-        console.log("DAMAGE HIT:", sale.productType, "damageCost:", sale.damageCost, "qty:", qty, "isReattempt:", isReattempt, "isDamaged:", isDamaged);
-
-        if (normalizeName(sale.productType) === "magic mug") {
-          console.log("MAGIC MUG SALE:", sale.orderStatus, "damageCost:", sale.damageCost, "isReattempt:", isReattempt, "isDamaged:", isDamaged);
-        }
-        map[productKey].totalSold += qty;
-        map[productKey].damagedUnits += qty;
-        console.log(
-          `[DAMAGE] #${index}`,
-          productKey,
-          "Extra deduction for damage, Qty:",
-          qty,
-          "Total sold so far:",
-          map[productKey].totalSold,
-        );
-      }
-
-      if (status === "Return" && sale.productCondition === "Fine") {
-        map[productKey].returnAdded += 0;
-      }
-    });
-
-
-    console.log("magic MUG RAW:", map["magic mug"]);
-
-    // ---------- FINAL AVAILABLE CALCULATION ----------
-    // console.log("---- FINAL CALCULATION ----");
-    return Object.values(map).map((item) => {
-      const available =
-        item.totalPurchased - item.totalSold + (item.returnAdded || 0);
-
+    const stock = computeStock(entries, salesData);
+    return Object.values(stock).map((r) => {
       let status = "OK";
-      if (available <= 1) status = "EMPTY";
-      else if (available <= LOW_STOCK_LIMIT) status = "LOW STOCK";
-
-      // console.log(
-      //   `[FINAL]`,
-      //   item.itemName,
-      //   "Purchased:",
-      //   item.totalPurchased,
-      //   "Sold:",
-      //   item.totalSold,
-      //   "ReturnAdded:",
-      //   item.returnAdded,
-      //   "Available:",
-      //   available,
-      //   "Status:",
-      //   status,
-      // );
-
-      console.log("MAP KEYS:", Object.keys(map));
-
+      if (r.free < 0) status = "OVERSOLD";
+      else if (r.free <= 1) status = "EMPTY";
+      else if (r.free <= LOW_STOCK_LIMIT) status = "LOW STOCK";
       return {
-        ...item,
-        availableUnits: available,
+        itemName: r.name,
+        totalPurchased: r.purchased,
+        totalSold: r.sold,
+        returnAdded: r.returned,
+        damagedUnits: r.damaged,
+        inProduction: r.inProduction,
+        promised: r.promised,
+        availableUnits: r.available,
+        shelf: r.shelf,
+        free: r.free,
         status,
-        returnAdded: item.returnAdded || 0,
-        damagedUnits: item.damagedUnits || 0,
       };
     });
   }, [entries, salesData, isInitialLoading]);
@@ -717,25 +434,12 @@ const Inventory = () => {
     },
   ];
 
-  const myStockSummary = ITEM_ORDER.map((item) => {
-    // const foundItem = stockSummary.find((s) => s.itemName === item);
-    const foundItem = stockSummary.find(
-      (s) => normalizeName(s.itemName) === normalizeName(item)
-    );
-    console.log(foundItem);
-    return {
-      itemName: item,
-      totalPurchased: foundItem?.totalPurchased || 0,
-      availableUnits: foundItem?.availableUnits || 0,
-      returnAdded: foundItem?.returnAdded || 0,
-      totalSold: foundItem?.totalSold || 0,
-      damagedUnits: Number(foundItem?.damagedUnits) || 0,
-      status: foundItem?.status || "OK",
-    }
-  })
-
-  const firstRow = myStockSummary.slice(0, 3);
-  const secondRow = myStockSummary.slice(3, myStockSummary.length);
+  // The 6 fixed boxes first, then any other product that has purchases or sales (an unknown name shows in red)
+  const fixedKeys = ITEM_ORDER.map(normName);
+  const boxes = [
+    ...ITEM_ORDER.map((item) => stockSummary.find((s) => normName(s.itemName) === normName(item)) || { itemName: item, totalPurchased: 0, totalSold: 0, returnAdded: 0, damagedUnits: 0, inProduction: 0, promised: 0, availableUnits: 0, shelf: 0, free: 0, status: "EMPTY" }),
+    ...stockSummary.filter((s) => !fixedKeys.includes(normName(s.itemName))).map((s) => ({ ...s, unknown: s.totalPurchased === 0 })),
+  ];
 
 
   if (isInitialLoading) return <FullPageLoader />;
@@ -765,93 +469,26 @@ const Inventory = () => {
         </div>
       ) : (
         <>
-          <div className="mt-8 mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {firstRow.map((item) => (
+          <div className="mt-8 mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="stock-boxes">
+            {boxes.map((item) => (
               <div
                 key={item.itemName}
-                className="p-4 border rounded-lg bg-slate-300 text-slate-800"
+                data-testid={"box-" + normName(item.itemName)}
+                className={"p-4 border rounded-lg text-slate-800 " + (item.unknown || item.status === "OVERSOLD" ? "bg-rose-200 border-rose-400" : "bg-slate-300")}
               >
                 <div className="flex justify-between font-bold">
                   <span className="truncate">{item.itemName}</span>
-                  <span
-                    className={
-                      item.status === "EMPTY" || item.status === "LOW STOCK"
-                        ? "text-rose-500"
-                        : "text-emerald-500"
-                    }
-                  >
-                    {item.status}
-                  </span>
+                  <span className={item.status === "OK" ? "text-emerald-500" : "text-rose-600"}>{item.status}</span>
                 </div>
-                <p>Purchased: {item.totalPurchased}</p>
-                <p>Sold: {item.totalSold}</p>
-
-
-                <p>Available: {item.availableUnits} </p>
-
-
-                {item.returnAdded ? (
-                  <p className="text-green-600 font-semibold text-sm">
-                    Returned Fine Available: {item.returnAdded}
-                  </p>
-                ) : null}
-
-                {item.soldFromReturns ? (
-                  <p className="text-green-600 font-semibold text-sm">
-                    Sold from Returns: {item.soldFromReturns}
-                  </p>
-                ) : null}
-
-                {item.soldFromPurchased ? (
-                  <p>Available: {item.soldFromPurchased}</p>
-                ) : null}
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-8 mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {secondRow.map((item) => (
-              <div
-                key={item.itemName}
-                className="p-4 border rounded-lg bg-slate-300 text-slate-800"
-              >
-                <div className="flex justify-between font-bold">
-                  <span className="truncate">{item.itemName}</span>
-                  <span
-                    className={
-                      item.status === "EMPTY" || item.status === "LOW STOCK"
-                        ? "text-rose-500"
-                        : "text-emerald-500"
-                    }
-                  >
-                    {item.status}
-                  </span>
-                </div>
+                {item.unknown && <p className="text-rose-700 font-semibold text-sm">Unknown product name (no purchase has this name)</p>}
                 <p>Purchased: {item.totalPurchased}</p>
                 <p>Sold: {Number(item.totalSold - item.damagedUnits)}</p>
-                {item.damagedUnits > 0 && (
-                  <p className="text-rose-600 font-semibold text-sm">
-                    Damaged: {item.damagedUnits}
-                  </p>
-                )}
-                <p>Available: {item.availableUnits} </p>
-
-
-                {item.returnAdded ? (
-                  <p className="text-green-600 font-semibold text-sm">
-                    Returned Fine Available: {item.returnAdded}
-                  </p>
-                ) : null}
-
-                {item.soldFromReturns ? (
-                  <p className="text-green-600 font-semibold text-sm">
-                    Sold from Returns: {item.soldFromReturns}
-                  </p>
-                ) : null}
-
-                {item.soldFromPurchased ? (
-                  <p>Available: {item.soldFromPurchased}</p>
-                ) : null}
+                {item.damagedUnits > 0 && <p className="text-rose-600 font-semibold text-sm">Damaged: {item.damagedUnits}</p>}
+                <p>On shelf (blank): {item.shelf}</p>
+                {item.inProduction > 0 && <p>In production (printed): {item.inProduction}</p>}
+                {item.promised > 0 && <p>Promised (confirmed, not printed): {item.promised}</p>}
+                <p className="font-semibold">Free: {item.free}{item.free < 0 ? " (oversold)" : ""}</p>
+                {item.returnAdded ? <p className="text-green-600 font-semibold text-sm">Returned Fine Available: {item.returnAdded}</p> : null}
               </div>
             ))}
           </div>

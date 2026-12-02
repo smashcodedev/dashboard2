@@ -5,6 +5,7 @@
 //  - Overview numbers: the real useOverviewCalculations hook (what <Overview/> feeds its tiles)
 // Expected numbers come ONLY from oracle.js (independent, built from the ledger of what the staff typed).
 import { describe, it, beforeAll, afterAll, vi } from "vitest";
+import "../fixes/emuSetup.js"; // the scenario runs as a signed-in person (stock changes write who did them)
 import fs from "node:fs";
 import { render, renderHook, cleanup, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -80,7 +81,7 @@ async function readInventoryPage(expectedGrand, settleMs = 2500) {
   pos.forEach(([n, i], k) => {
     const seg = area.slice(i, k + 1 < pos.length ? pos[k + 1][1] : undefined);
     const g = (re) => { const m = seg.match(re); return m ? +m[1] : null; };
-    cards[n] = { purchased: g(/Purchased: (-?[\d.]+)/), sold: (g(/Sold: (-?[\d.]+)/) ?? 0) + (g(/Damaged: (-?[\d.]+)/) ?? 0), available: g(/Available: (-?[\d.]+)/), raw: seg.slice(0, 160) };
+    cards[n] = { purchased: g(/Purchased: (-?[\d.]+)/), sold: (g(/Sold: (-?[\d.]+)/) ?? 0) + (g(/Damaged: (-?[\d.]+)/) ?? 0), available: (g(/On shelf \(blank\): (-?[\d.]+)/) ?? 0) + (g(/In production \(printed\): (-?[\d.]+)/) ?? 0), raw: seg.slice(0, 160) };
   });
   const rows = [...container.querySelectorAll("tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent.trim())).filter((c) => c.length >= 5);
   const grand = (text.match(/Grand Total InvestmentRs\. ([\d,]+)/) || [])[1];
