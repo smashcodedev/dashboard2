@@ -40,6 +40,7 @@ const LoginPage = lazy(() => import("./pages/Auth/Login"));
 const AdminRoute = lazy(() => import("./pages/Auth/AdminRoute"));
 const SubInventory = lazy(() => import("./pages/Inventory/SubInventory"));
 const Damag = lazy(() => import("./pages/Damag/index"));
+const StockHistory = lazy(() => import("./pages/StockHistory/StockHistory"));
 const SalesRepairPage = lazy(() => import("./pages/Repair/Repair"));
 const Assests = lazy(() => import("./pages/Inventory/Assests"));
 const WebsiteOrder = lazy(() => import("./pages/Website/WebsiteOrder"));
@@ -79,6 +80,7 @@ function App() {
             <Route path="addPayments" element={<AddPayments />} />
             <Route path="upload" element={<FirestoreJsonUploader />} />
             <Route path="damag" element={<Damag />} />
+            <Route path="stock-history" element={<StockHistory />} />
             <Route path="repair" element={<SalesRepairPage />} />
             <Route path="websiteOrders" element={<WebsiteOrder />} />
             <Route path="playground" element={<PlayGround />} />

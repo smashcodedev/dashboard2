@@ -150,3 +150,21 @@ How to run the tests: `cd audit-tests && npm run test:fixes:pk` (also `:utc`, `:
 **Not verified (I cannot see your website):** (1) that the website saves orders straight from the browser into this Firebase project (the draft allows that, no login needed); (2) that the website does **not read** anything else from this database. Any collection the dashboard code does not use is closed by these rules, so a website that reads, for example, a `products` collection would stop working. Check the list of collections in Firebase console, Firestore, Data tab, before publishing.
 **Risk**: medium: wrong rules can lock the dashboard or the website. That is why I only wrote and tested them; you publish them after the check above.
 **Undo**: paste `firestore-rules-BEFORE.txt` back in the Rules tab (it expires on 30 Dec 2026, so change that date if you need more time).
+
+---
+
+## Step 8b: the Stock History tab (S1, S9 first part)
+
+**What changed**
+- New menu item and page **Stock History** (`/stock-history`, `pages/StockHistory/StockHistory.jsx`). One row per event with: date and time (Pakistan time), who, what happened, product, change, before, after, reason, order or record. Newest first, 50 per page; negative stock rows are red.
+- **Filters:** period (Today, Last 7 days, Last 30 days, This month, Last month, This year, All), product, event type, person, "Only negative stock", "Only manual changes", and a **search** box (order id, reason, product, person). **Export CSV** (opens in Excel) saves exactly the rows on screen.
+- **Add manual change:** product, what happened (adjustment, damage, write-off, correction), quantity (minus = take out), and a **required reason**. It shows "Stock now 18, after this change 16" before you save. A line **cannot be edited or deleted** afterwards (database rules).
+- **Set opening balances:** starts the history with one line per product holding the stock the Inventory page shows now (count your shelf first if you want the history to start from real numbers). It can only be done once per product.
+- **Check box:** "Does the history match the stock boxes?" compares the history total of each product with the stock page and shows "Matches" or "Differs by N".
+- New shared stock rules in `src/utils/stockModel.js` (`computeStock`, `saleEffect`, `movementsForSaleChange`): the same rules the Inventory page uses (a sale takes the mug, one Thermocol sheet per mug and one flyer out from In-Progress onward; reattempt doubles Thermocol and flyers; reattempt with damage takes the mug twice; a Fine returned parcel gives its Thermocol back).
+- New `api/StockHistory/` (`buildMovementLine`, `addStockMovements` saves lines together all or nothing, `fetchStockMovements`) and hooks. `firestore.rules` now also asks for a reason on `purchase-edit`, `purchase-delete`, `sale-edit`, `sale-delete`.
+
+**Not done yet (Step 8c, next):** the app does not write lines by itself yet. Sale status changes, deleting a sale and adding/editing/deleting a purchase will each write their lines in the same save. Until then the history holds the opening balances and manual changes.
+
+**Tests**: `audit-tests/fixes/stockhistory.test.js` (21 pure, passing in Pakistan/UTC/New York time), `stockhistory.emu.test.jsx` (4, the real page: newest first with Pakistan times, filters, manual change needs a reason and saves the right before/after and my name, opening balances once), 24 rules tests (lines built by the app are accepted for every type). The scenario now also checks that the stock model equals the Inventory page stock boxes at every one of the 60 steps for all 6 products: **360 of 360**.
+**Risk**: low (new page; no existing screen changed except one menu item). **Undo**: `git revert` the commit.

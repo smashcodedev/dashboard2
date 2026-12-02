@@ -15,6 +15,7 @@ import {
   BandageIcon,
   BoomBox,
   Car,
+  History,
 } from "lucide-react";
 
 const DashboardLayout = () => {
@@ -38,6 +39,7 @@ const DashboardLayout = () => {
   const menuItems = [
     { name: "Overview", path: "/", icon: <LayoutDashboard size={18} /> },
     { name: "Inventory", path: "/inventory", icon: <Package size={18} /> },
+    { name: "Stock History", path: "/stock-history", icon: <History size={18} /> },
     { name: "Sales", path: "/sales", icon: <ShoppingCart size={18} /> },
     { name: "Marketing", path: "/marketing", icon: <BandageIcon size={18} /> },
     {

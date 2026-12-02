@@ -51,7 +51,7 @@ service cloud.firestore {
         && d.before is number
         && d.after is number
         && d.after == d.before + d.qtyChange
-        && (!(d.type in ['adjustment', 'damage', 'count', 'correction', 'cancel', 'write-off'])
+        && (!(d.type in ['adjustment', 'damage', 'count', 'correction', 'cancel', 'write-off', 'purchase-edit', 'purchase-delete', 'sale-edit', 'sale-delete'])
             || (d.reason is string && d.reason.size() >= 3));
     }
     match /stockMovements/{lineId} {

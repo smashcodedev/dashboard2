@@ -32,6 +32,7 @@ import { transformCostingData } from "../../src/pages/sales/AddSales/utils/trans
 import { calculateSalesValues as calcAdd, getCostingWarnings } from "../../src/pages/sales/AddSales/utils/calculateSalesValues.js";
 import useOverviewCalculations from "../../src/pages/Overview/hooks/useOverviewCalculations.js";
 import Inventory from "../../src/pages/Inventory/Inventory.jsx";
+import { computeStock } from "../../src/utils/stockModel.js";
 import { EVENTS, WINDOWS, NOWS, CARD_PRODUCTS, LONG, DESIGN, ASSUMPTIONS } from "./data.js";
 import { newLedger, saleFigures, stock, overview, pkDay, grandTotalInvestment } from "./oracle.js";
 
@@ -187,6 +188,9 @@ async function checkAfter(e, expectedGrand) {
     ["purchased", "sold", "available"].forEach((k) => rec("stock-card", `${p}.${k}`, ex[k], ac ? ac[k] : "(no card)", "A3-A6", ac?.raw || ""));
   });
   rec("stock-card", "grand total investment", grandTotalInvestment(ledger), inv.grand ?? "(missing)");
+  // the shared stock model (used by the Stock History) must equal the stock boxes on the Inventory page
+  const model = computeStock(await fetchInventory(), await fetchSales());
+  CARD_PRODUCTS.forEach((p) => rec("stock-model", `${p} model = stock box`, inv.cards[p]?.available ?? "(no card)", model[p.toLowerCase()]?.available ?? 0));
   const qc = await freshQC();
   compareOverview("overview-all", overview(ledger, null, null), readOverview(qc, null, null, "all"), "A1-A8");
 }

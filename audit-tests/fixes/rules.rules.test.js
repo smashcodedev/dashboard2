@@ -3,6 +3,7 @@ import { describe, it, beforeAll, afterAll, beforeEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
+import { buildMovementLine } from "../../src/api/StockHistory/buildMovementLine.js";
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, serverTimestamp, Timestamp } from "firebase/firestore";
 
 let env;
@@ -110,4 +111,15 @@ describe("Stock History lines", () => {
     }
   });
   it("text instead of numbers is refused", async () => { await assertFails(addDoc(collection(admin(), "stockMovements"), line({ qtyChange: "-2" }))); });
+
+  it("lines made by the app (buildMovementLine) are accepted by the rules, for every type", async () => {
+    const user = { uid: "admin1", email: "a@x.com" };
+    for (const type of ["opening", "purchase", "sale", "return"]) await assertSucceeds(addDoc(collection(admin(), "stockMovements"), buildMovementLine({ user, type, product: "Magic Mug", qtyChange: 3, before: 10 })));
+    for (const type of ["adjustment", "damage", "count", "correction", "cancel", "write-off", "purchase-edit", "purchase-delete", "sale-edit", "sale-delete"])
+      await assertSucceeds(addDoc(collection(admin(), "stockMovements"), buildMovementLine({ user, type, product: "Magic Mug", qtyChange: -2, before: 10, reason: "Checked by hand" })));
+  });
+  it("edits and deletes of a purchase or sale need a reason too (rules)", async () => {
+    for (const type of ["purchase-edit", "purchase-delete", "sale-edit", "sale-delete"])
+      await assertFails(addDoc(collection(admin(), "stockMovements"), line({ type })));
+  });
 });
