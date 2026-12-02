@@ -267,6 +267,6 @@ I had made the Return loss count "self" orders too (P5). You asked to keep it as
 
 ---
 
-## Reverted Step 11 (crochet): everything hardcoded that existed before is back
+## Final: crochet stays removed; the old Rs 170 design-cost fallback is kept
 
-You asked to bring back all the old hardcoded things. Step 11 is reverted: crochet is back in the sales form, website window, new-purchase choices, the Daraz commission rates (0.17 / 0.20 / 0.15), `crochetStaticConfig.js` (product cost, labour and packing per crochet item) and the cost code. The lock on money edits of old crochet sales is gone. Also restored: the old design-cost fallback **Rs 170** when no Design cost row is found (`calculateFinancials.js`), as it was before my change. The missing-cost warning from Step 6 still shows.
+You asked to keep crochet removed but bring back the old hardcoded values. The only other hardcoded value I had removed was the **Rs 170 fallback** for an edited sale with no Design cost row (`calculateFinancials.js`): it is back. Everything else hardcoded (17.5% Daraz commission, Rs 60 return relief, Thermocol and flyer rules, fixed lists, LOW STOCK 10) was never changed. Crochet is removed as in Step 11.

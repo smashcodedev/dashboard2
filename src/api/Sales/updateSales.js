@@ -15,6 +15,9 @@ export const updateSalesRecord = async ({ saleId, COSTING_CONFIG, keepCost = fal
   const snap = await getDoc(saleRef);
   if (!snap.exists()) throw new Error("Sale not found");
 
+  if (String(snap.data().productType || "").startsWith("Crochet"))
+    throw new Error("Crochet is retired: the cost of an old crochet sale can no longer be recalculated, so its money fields are locked. Other fields can still be edited.");
+
   const { normalizedUpdates, calculated } = buildSaleUpdate(snap.data(), updates, COSTING_CONFIG, { keepCost });
 
   // Persist both the changed inputs and the calculated outputs

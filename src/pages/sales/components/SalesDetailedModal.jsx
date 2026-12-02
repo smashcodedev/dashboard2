@@ -211,7 +211,7 @@ const SalesDetailModal = ({ sale, onClose }) => {
     // NEW: derive crochet-ness straight from productType — no separate category
     // field exists in this modal, so re-derive it the same way calculateSalesValues does
     const productCategory = formData?.type || sale?.type;
-    const isCrochet = productCategory === "Crochet";
+    const isCrochet = false; // crochet is retired
 
     const hasImages =
       Array.isArray(value)
