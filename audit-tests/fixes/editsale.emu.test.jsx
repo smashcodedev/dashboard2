@@ -113,6 +113,20 @@ describe("the real sale detail window", () => {
     cleanup();
   });
 
+  it("changing the Sales Man (a drop-down) saves straight away and does not touch cost or profit", async () => {
+    const id = await setup();
+    const view = await open(id);
+    const cell = [...view.container.querySelectorAll("div.group")].find((d) => d.querySelector("p")?.textContent.trim().toLowerCase() === "sales man");
+    fireEvent.click(cell.querySelector("button"));
+    const select = await waitFor(() => { const s = cell.querySelector("select"); if (!s) throw new Error("no select"); return s; });
+    fireEvent.change(select, { target: { name: "saleman", value: "Usama" } });
+    fireEvent.click(cell.querySelectorAll("button")[0]);
+    await waitFor(async () => { expect((await read(id)).saleman).toBe("Usama"); }, { timeout: 8000 });
+    expect(document.body.textContent).not.toContain("Check the change");
+    expect((await read(id)).productCost).toBe(2000);
+    cleanup();
+  });
+
   it("changing the price shows the popup with Saved now / Keep old cost / Recalculate; Keep old cost saves it with the old cost", async () => {
     const id = await setup();
     const view = await open(id);
