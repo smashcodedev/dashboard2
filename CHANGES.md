@@ -258,3 +258,9 @@ How to run the tests: `cd audit-tests && npm run test:fixes:pk` (also `:utc`, `:
 - Tests: `fixes/guards.test.js` (6, in Pakistan/UTC/New York time). 103+6 pure and 51 emulator tests pass; build passes.
 - Not clicked through in a running app: the popups and the importer screen.
 - **Risk**: low. **Undo**: `git revert`.
+
+---
+
+## Correction after review: self orders are NOT counted in the Overview return loss (as before)
+
+I had made the Return loss count "self" orders too (P5). You asked to keep it as it was: the Overview return loss counts only Daraz, Website and WhatsApp returns. Reverted (`returnsOther` removed from `useOverviewCalculations.js` and `DeliveredShowCase.jsx`). The Rs 60 relief for Fine Declined/broken parcels and damage cost on any status stay. Build passes.
