@@ -43,6 +43,7 @@ describe("automatic Stock History lines", () => {
     expect((await getDoc(doc(db, "sales", saleId))).exists()).toBe(false);
   });
   it("deleting a never-sent sale writes no lines", async () => {
+    await updateSaleSimple({ saleId, orderStatus: "order-confirm" }); // only promised, not printed
     await deleteSale(saleId);
     expect(await lines()).toHaveLength(0);
   });

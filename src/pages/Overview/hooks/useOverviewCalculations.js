@@ -51,6 +51,7 @@ export default function useOverviewCalculations(startDate, endDate, dateFilter, 
                 returnsWebsite: { amount: 0, quantity: 0 },
                 returnsDaraz: { amount: 0, quantity: 0 },
                 returnWhatapp: { amount: 0, quantity: 0 },
+                returnsOther: { amount: 0, quantity: 0 }, // "self" (and any other platform): every platform counts, not only three
                 netProfit: 0,
                 damagCost: 0,
                 platformBreakdown: {},
@@ -119,7 +120,7 @@ export default function useOverviewCalculations(startDate, endDate, dateFilter, 
                         (s.designCost || 0) -
                         (
                             (s.productCondition === "Fine" &&
-                                (s.orderStatus === "Return" || s.orderStatus === "Reattempt Returned"))
+                                (s.orderStatus === "Return" || s.orderStatus === "Reattempt Returned" || s.orderStatus === "Declined" || s.orderStatus === "broken"))
                                 ? 60
                                 : 0
                         );
@@ -136,7 +137,8 @@ export default function useOverviewCalculations(startDate, endDate, dateFilter, 
                 const quantity = returns.reduce((sum, s) => sum + (s.quantity || 0), 0);
                 if (plat === "Daraz") summary.returnsDaraz = { amount, quantity };
                 if (plat === "Website") summary.returnsWebsite = { amount, quantity };
-                if (plat === "whatsapp") summary.returnWhatapp = { amount, quantity }
+                if (plat === "whatsapp") summary.returnWhatapp = { amount, quantity };
+                if (!["Daraz", "Website", "whatsapp"].includes(plat)) summary.returnsOther = { amount, quantity };
             });
 
             platforms.forEach((plat) => {
@@ -222,16 +224,11 @@ export default function useOverviewCalculations(startDate, endDate, dateFilter, 
                 0,
             );
 
-            const VALID_DAMAGE_STATUSES = [
-                "Reattempt-In-Progress",
-                "Reattempt-Delivered",
-                "Reattempt Returned"
-            ];
+            // a typed damage cost counts on ANY status (Decision 2c), not only reattempts
 
             const damagSales = filteredSales
                 .filter(
                     (s) =>
-                        VALID_DAMAGE_STATUSES.includes(s.orderStatus) &&
                         s.damageCost !== null &&
                         s.damageCost !== undefined &&
                         Number(s.damageCost) > 0,
@@ -286,7 +283,8 @@ export default function useOverviewCalculations(startDate, endDate, dateFilter, 
                 (showDamage ? summary.damagCost : 0) -
                 summary.returnsDaraz.amount -
                 summary.returnsWebsite.amount -
-                summary.returnWhatapp.amount;
+                summary.returnWhatapp.amount -
+                summary.returnsOther.amount;
 
 
 

@@ -198,4 +198,19 @@ How to run the tests: `cd audit-tests && npm run test:fixes:pk` (also `:utc`, `:
 **Tests**: `fixes/stockpage.test.js` (16 pure, in Pakistan/UTC/New York), `fixes/stockpage.emu.test.jsx` (5, the real Inventory page: shelf/production/promised/free, oversold, unknown name and new box, grand total, Fine Declined Thermocol). Scenario: Pakistan 258 failures (same as before; the 60 grand-total checks pass again once the oracle ignores rate rows and the scenario reads the new boxes). All 41 emulator and 103 pure tests pass; build passes.
 **Risk**: medium (the numbers on the boxes mean something new). **Undo**: `git revert`.
 
-**Still to do in Step 9 (9b)**: oversell warning popup (AddSales, website modal, status to In-Progress), write-off prompt when deleting or cancelling a Printed order, Rs 60 relief and damage-cost-on-any-status in the Overview returns block (P5, N2).
+**(9b, below, is now done)** Was still to do: oversell warning popup (AddSales, website modal, status to In-Progress), write-off prompt when deleting or cancelling a Printed order, Rs 60 relief and damage-cost-on-any-status in the Overview returns block (P5, N2).
+
+---
+
+## Step 9b: oversell warning, write-off of printed orders, Overview return/damage rules
+
+- **S6 oversell warning** (`oversellMessage` in `api/StockHistory/stockLines.js`, reads stock fresh): a popup with **OK / Cancel** (Continue anyway) when
+  - adding a sale (AddSales; not for "self") with more than the free stock: "15 Magic Mug on the shelf, 5 promised, 10 free. You are selling 12. Continue anyway?";
+  - adding a website order to sales (each product line);
+  - moving an order to In-Progress/sent when the stock cannot cover it.
+  It warns, never blocks.
+- **S5 write-off:** deleting (cancelling) an order that was Printed, Pasted or Packed asks for a reason and saves a **write-off** line (the printed mug is gone) in the same save as the delete. Orders only confirmed write nothing; sent orders put their stock back as before.
+- **P5 / N2 / Decision 2** (`Overview/hooks/useOverviewCalculations.js`): the Return loss now counts **every** platform (self too, new `returnsOther`, also in the Delivered/Returns card total); the Rs 60 relief applies to a Fine Declined/broken parcel too; a typed damage cost counts on **any** status (not only reattempts). Overview profit for past periods changes by about Rs 2,520 (relief) and Rs 3,564 (damage) in your file.
+
+**Tests**: `fixes/oversell.emu.test.js` (6: the 20 blank/5 printed/5 confirmed example, name matching, send check, unknown product, write-off on delete, no write-off for confirmed or sent). All 47 emulator tests pass; scenario unchanged at 258 failures in Pakistan time; build passes. The Overview rule changes have no own unit test (the scenario has no case that hits them); please check one Fine Declined sale and one damage-cost sale on the Overview.
+**Risk**: medium (changes Overview profit numbers; adds popups). **Undo**: `git revert`.

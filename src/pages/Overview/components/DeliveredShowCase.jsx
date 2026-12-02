@@ -115,7 +115,7 @@ export default function DeliveredShowCase({ summary, openRows, setOpenRows }) {
                             </td>
                             <td className="p-2 text-right">
                                 {format(
-                                    summary.returnsDaraz.amount + summary.returnsWebsite.amount + summary.returnWhatapp.amount,
+                                    summary.returnsDaraz.amount + summary.returnsWebsite.amount + summary.returnWhatapp.amount + (summary.returnsOther?.amount || 0),
                                 )}
                             </td>
                         </tr>

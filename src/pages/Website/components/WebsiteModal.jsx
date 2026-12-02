@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { oversellMessage } from "../../../api/StockHistory/stockLines";
 import { useForm } from "react-hook-form";
 import websiteFields from "./WebsiteOrderFields";
 import { calculateSalesValues } from "../../sales/AddSales/utils/calculateSalesValues";
@@ -134,6 +135,10 @@ export default function WebsiteOrderModal({ editData, onSave }) {
     if (problems.length) {
       alert(problems.join(" "));
       return;
+    }
+    for (const l of lines) {
+      const over = await oversellMessage({ product: l.productType, qty: l.quantity, kind: "new" });
+      if (over && !window.confirm(over)) return;
     }
     onSave({ ...first, lines });
   };

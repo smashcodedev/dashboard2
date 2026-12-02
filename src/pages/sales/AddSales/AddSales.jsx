@@ -9,6 +9,7 @@ import { useInventory } from "../../../hooks/Inventory/useInventory";
 import { useSales } from "../../../hooks/Sales/useSales";
 import { findPossibleDuplicate } from "../utils/possibleDuplicate";
 import { transformCostingData } from "./utils/transformCosting";
+import { oversellMessage } from "../../../api/StockHistory/stockLines";
 import { calculateSalesValues, getCostingWarnings } from "./utils/calculateSalesValues";
 import salesFields from "./config/salesFormConfig";
 import { DynamicForm } from "./form/DynamicForm";
@@ -249,6 +250,12 @@ export default function AddSales() {
       !window.confirm("Possible duplicate: a sale with the same phone, product and amount was saved in the last 10 minutes. Save this one too?")
     ) {
       return;
+    }
+
+    // warn (not block) when selling more than is free
+    if (data.platform !== "self") {
+      const over = await oversellMessage({ product: data.productType, qty: data.quantity, kind: "new" });
+      if (over && !window.confirm(over)) return;
     }
 
     const dataWithHistoryi = {

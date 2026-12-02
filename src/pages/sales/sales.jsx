@@ -18,7 +18,8 @@ import { formatPkDate, pickerDayStart } from "../../utils/pkTime";
 
 import { useSales } from "../../hooks/Sales/useSales";
 import { useDeleteSales } from "../../hooks/Sales/useDeleteSales";
-import { movementsForSaleChange } from "../../utils/stockModel";
+import { movementsForSaleChange, DISPATCH_STATUSES, IN_PRODUCTION_STATUSES } from "../../utils/stockModel";
+import { oversellMessage } from "../../api/StockHistory/stockLines";
 import { useInventory } from "../../hooks/Inventory/useInventory";
 import { useUpdateSaleSimple } from "../../hooks/Sales/useUpdateSalesSimple";
 
@@ -365,8 +366,8 @@ export default function Sales() {
   const handleDelete = (id) => {
     const target = entries.find((e) => e.id === id);
     let reason = "";
-    if (target && movementsForSaleChange(target, null).length > 0) {
-      reason = (window.prompt("This sale had taken stock; deleting it puts the stock back. Why are you deleting it? (required, it goes in Stock History)") || "").trim();
+    if (target && (movementsForSaleChange(target, null).length > 0 || IN_PRODUCTION_STATUSES.includes(target.orderStatus))) {
+      reason = (window.prompt("Deleting this sale changes stock (sent orders go back; a printed mug is written off). Why are you deleting it? (required, it goes in Stock History)") || "").trim();
       if (reason.length < 3) { alert("A reason is required to delete this sale."); return; }
     }
     setEntries((prev) => prev.filter((e) => e.id !== id));
@@ -828,6 +829,12 @@ export default function Sales() {
 
       if (underAttemptStatuses.includes(newStatus)) {
         updatePayload.underAttempt = now;
+      }
+
+      // sending more than we have: warn, but allow
+      if (!DISPATCH_STATUSES.includes(currentStatus) && DISPATCH_STATUSES.includes(newStatus)) {
+        const over = await oversellMessage({ product: row.productType, qty: row.quantity, kind: "send" });
+        if (over && !window.confirm(over)) return;
       }
 
       setLocalStatus(newStatus);

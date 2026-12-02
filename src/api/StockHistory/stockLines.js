@@ -1,7 +1,7 @@
 import { collection, getDocs } from "firebase/firestore";
 import { db, auth } from "../../firebase/firebase";
 import { buildMovementLine } from "./buildMovementLine";
-import { computeStock, normalizeName, movementsForSaleChange } from "../../utils/stockModel";
+import { computeStock, normalizeName, movementsForSaleChange, IN_PRODUCTION_STATUSES, DISPATCH_STATUSES } from "../../utils/stockModel";
 
 const me = () => {
   const u = auth?.currentUser;
@@ -29,6 +29,9 @@ export function linesFromChanges(changes, stock, { reason = "", refType = "", re
 /** Lines for a sale going from oldSale to newSale (null = new / deleted). Empty when nothing leaves or enters stock. */
 export async function saleChangeLines(oldSale, newSale, { saleId, reason = "" } = {}) {
   const changes = movementsForSaleChange(oldSale, newSale);
+  // Deleting (cancelling) an order that was already printed: the printed mug is gone, so it is written off
+  const qty = parseInt(oldSale?.quantity, 10) || 0;
+  if (!newSale && qty && IN_PRODUCTION_STATUSES.includes(oldSale?.orderStatus)) changes.push({ product: oldSale.productType, qtyChange: -qty, type: "write-off" });
   if (changes.length === 0) return [];
   const stock = await readStockNow();
   return linesFromChanges(changes, stock, { reason, refType: "sale", refId: saleId, orderId: (newSale || oldSale)?.orderId || "" });
@@ -50,3 +53,22 @@ export async function purchaseChangeLines(oldP, newP, { id = "", reason = "" } =
   const stock = await readStockNow();
   return linesFromChanges(list, stock, { reason, refType: "purchase", refId: id });
 }
+
+/**
+ * Warn before selling more than we have. Returns a message, or "" when it is fine.
+ * kind "new": a new order that will be promised (compares with FREE stock).
+ * kind "send": an order moving to In-Progress (compares with what is left after sending).
+ */
+export async function oversellMessage({ product, qty, kind = "new", stock }) {
+  const n = parseInt(qty, 10) || 0;
+  const key = normalizeName(product);
+  if (!key || !n) return "";
+  const st = stock || (await readStockNow());
+  const r = st[key] || { shelf: 0, promised: 0, free: 0, available: 0, inProduction: 0 };
+  if (kind === "send") {
+    return r.available - n < 0 ? `Only ${r.available} ${product} in stock, you are sending ${n}. Continue anyway?` : "";
+  }
+  return n > r.free ? `${r.shelf} ${product} on the shelf, ${r.promised} promised, ${r.free} free. You are selling ${n}. Continue anyway?` : "";
+}
+
+export { DISPATCH_STATUSES };
