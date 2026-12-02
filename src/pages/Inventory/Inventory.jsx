@@ -242,10 +242,9 @@ const Inventory = () => {
     if (isInitialLoading) return [];
     const stock = computeStock(entries, salesData);
     return Object.values(stock).map((r) => {
-      let status = "OK";
-      if (r.free < 0) status = "OVERSOLD";
-      else if (r.free <= 1) status = "EMPTY";
-      else if (r.free <= LOW_STOCK_LIMIT) status = "LOW STOCK";
+      let status = "OK"; // the original rule, based on Available
+      if (r.available <= 1) status = "EMPTY";
+      else if (r.available <= LOW_STOCK_LIMIT) status = "LOW STOCK";
       return {
         itemName: r.name,
         totalPurchased: r.purchased,
@@ -472,7 +471,7 @@ const Inventory = () => {
               <div
                 key={item.itemName}
                 data-testid={"box-" + normName(item.itemName)}
-                className={"p-4 border rounded-lg text-slate-800 " + (item.unknown || item.status === "OVERSOLD" ? "bg-rose-200 border-rose-400" : "bg-slate-300")}
+                className={"p-4 border rounded-lg text-slate-800 " + (item.unknown || item.free < 0 ? "bg-rose-200 border-rose-400" : "bg-slate-300")}
               >
                 <div className="flex justify-between font-bold">
                   <span className="truncate">{item.itemName}</span>
@@ -482,11 +481,17 @@ const Inventory = () => {
                 <p>Purchased: {item.totalPurchased}</p>
                 <p>Sold: {Number(item.totalSold - item.damagedUnits)}</p>
                 {item.damagedUnits > 0 && <p className="text-rose-600 font-semibold text-sm">Damaged: {item.damagedUnits}</p>}
-                <p>On shelf (blank): {item.shelf}</p>
-                {item.inProduction > 0 && <p>In production (printed): {item.inProduction}</p>}
-                {item.promised > 0 && <p>Promised (confirmed, not printed): {item.promised}</p>}
-                <p className="font-semibold">Free: {item.free}{item.free < 0 ? " (oversold)" : ""}</p>
+                <p>Available: {item.availableUnits}</p>
                 {item.returnAdded ? <p className="text-green-600 font-semibold text-sm">Returned Fine Available: {item.returnAdded}</p> : null}
+                <details className="mt-2 text-sm">
+                  <summary className="cursor-pointer font-semibold text-slate-600">More details</summary>
+                  <div className="mt-1 space-y-0.5">
+                    <p>On shelf (blank): {item.shelf}</p>
+                    {item.inProduction > 0 && <p>In production (printed): {item.inProduction}</p>}
+                    {item.promised > 0 && <p>Promised (confirmed, not printed): {item.promised}</p>}
+                    <p className="font-semibold">Free: {item.free}{item.free < 0 ? " (oversold)" : ""}</p>
+                  </div>
+                </details>
               </div>
             ))}
           </div>

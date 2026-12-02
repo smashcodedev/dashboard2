@@ -32,15 +32,17 @@ describe("Inventory page stock boxes", () => {
     const { container } = await page();
     await waitFor(() => { if (!box(container, "magic mug").includes("On shelf (blank): 15")) throw new Error(box(container, "magic mug")); }, { timeout: 8000 });
     const t = box(container, "magic mug");
-    expect(t).toContain("In production (printed): 5"); expect(t).toContain("Promised (confirmed, not printed): 5"); expect(t).toContain("Free: 10");
+    expect(t).toContain("Available: 20"); expect(t).toContain("In production (printed): 5"); expect(t).toContain("Promised (confirmed, not printed): 5"); expect(t).toContain("Free: 10");
   });
 
-  it("selling more than is free shows OVERSOLD in red", async () => {
+  it("selling more than is free shows oversold (red box, details)", async () => {
     await wipe(); await buy("Magic Mug", 10);
     await sell({ orderId: "BIG", orderStatus: "order-confirm", quantity: 12 });
     const { container } = await page();
-    await waitFor(() => { if (!box(container, "magic mug").includes("OVERSOLD")) throw new Error(box(container, "magic mug")); }, { timeout: 8000 });
+    await waitFor(() => { if (!box(container, "magic mug").includes("(oversold)")) throw new Error(box(container, "magic mug")); }, { timeout: 8000 });
     expect(box(container, "magic mug")).toContain("Free: -2 (oversold)");
+    expect(container.querySelector('[data-testid="box-magic mug"]').className).toContain("bg-rose-200");
+    expect(box(container, "magic mug")).toContain("Available: 10"); // the main numbers keep the original look
   });
 
   it('a sale named "Magic Mugs" shows as an Unknown product name box, a new purchased product gets its own box', async () => {
@@ -65,6 +67,6 @@ describe("Inventory page stock boxes", () => {
     await sell({ orderId: "D1", orderStatus: "Declined", productCondition: "Fine", quantity: 2 });
     const { container } = await page();
     await waitFor(() => { if (!box(container, "thermocol sheet").includes("Returned Fine Available: 2")) throw new Error(box(container, "thermocol sheet")); }, { timeout: 8000 });
-    expect(box(container, "thermocol sheet")).toContain("On shelf (blank): 10");
+    expect(box(container, "thermocol sheet")).toContain("Available: 10");
   });
 });

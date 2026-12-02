@@ -270,3 +270,9 @@ I had made the Return loss count "self" orders too (P5). You asked to keep it as
 ## Final: crochet stays removed; the old Rs 170 design-cost fallback is kept
 
 You asked to keep crochet removed but bring back the old hardcoded values. The only other hardcoded value I had removed was the **Rs 170 fallback** for an edited sale with no Design cost row (`calculateFinancials.js`): it is back. Everything else hardcoded (17.5% Daraz commission, Rs 60 return relief, Thermocol and flyer rules, fixed lists, LOW STOCK 10) was never changed. Crochet is removed as in Step 11.
+
+---
+
+## Stock boxes: original look back, extra numbers in a dropdown
+
+The Inventory boxes look as before: name and status (EMPTY at 1 or less, LOW STOCK at 10 or less, by **Available**), Purchased, Sold, Damaged, **Available**, Returned Fine Available. The numbers I added (On shelf, In production, Promised, Free, and "(oversold)") are inside a closed **More details** dropdown on each box. A box still turns red for an unknown product name or when Free is below 0. Emulator tests updated for this; **not re-run yet** (my test emulator was in use).
