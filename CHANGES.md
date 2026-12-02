@@ -236,3 +236,15 @@ How to run the tests: `cd audit-tests && npm run test:fixes:pk` (also `:utc`, `:
 - **Consequence:** the cost of an old crochet sale can no longer be recalculated, so editing a **money field** of one now shows an error and saves nothing. Other fields (name, phone, status ...) still edit normally.
 - Tests: `fixes/crochet.emu.test.js` (forms have no crochet; money edit refused and unchanged; name edit works). 50 emulator and 103 pure tests pass; build passes.
 - **Undo**: `git revert` (restores the deleted file too).
+
+---
+
+## Step 12: data fixes, temporary admin page `/data-fix` (nothing applied yet)
+
+- New temporary page (`src/pages/DataFix/`, route `data-fix`, admin only). It **changes nothing on load**: it reads the sales and shows a dry run. No menu item; open it by typing `/data-fix` in the address bar.
+- **Can be fixed (tick boxes):** 26 sales whose date was saved as a number become real dates; the 1 "WIndow Mug" becomes "Window Mug".
+- **Report only (you correct by hand in Sales):** delivered before ordered, more than 90 days between order and delivery, the old-formula profit (ORD-196), and the 62 sales whose delivered date equals the order date (left as they are).
+- **Process on the page:** Download dry-run list (CSV), **1. Download backup** (all sales as JSON), then type `APPLY` to enable **2. Apply**. Apply is disabled until the backup is downloaded; it writes in batches of 400, then downloads a **restore list** (every changed field's old value). `restoreFixes` puts them back.
+- **Checked against your local copy** (`private-data/work/sales.json`, 981 sales): 26 number dates = Rs 35,394, 1 name (ORD-280), the same 4 delivered-before-ordered sales (236079581260790, ORD-PEX-0177, ORD-138, 231761974596029), 62 same-date sales = Rs 87,065, 1 old-formula profit. All as in the audit.
+- **Tests**: `fixes/datafix.test.js` (6 pure), `fixes/datafix.emu.test.js` (apply in several batches changes only the approved fields, the dry run is then empty, restore returns the exact old values). 51 emulator tests pass; build passes.
+- **Not done:** the planned before/after Overview totals on the emulator, and running it on your real data (that is your step). The page and its route must be deleted after use.

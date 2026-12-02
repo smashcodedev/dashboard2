@@ -42,6 +42,7 @@ const SubInventory = lazy(() => import("./pages/Inventory/SubInventory"));
 const Damag = lazy(() => import("./pages/Damag/index"));
 const StockHistory = lazy(() => import("./pages/StockHistory/StockHistory"));
 const SalesRepairPage = lazy(() => import("./pages/Repair/Repair"));
+const DataFix = lazy(() => import("./pages/DataFix/DataFix")); // TEMPORARY (Step 12): delete after use
 const Assests = lazy(() => import("./pages/Inventory/Assests"));
 const WebsiteOrder = lazy(() => import("./pages/Website/WebsiteOrder"));
 const PlayGround = lazy(() => import("./pages/playground/PlayGround"));
@@ -82,6 +83,7 @@ function App() {
             <Route path="damag" element={<Damag />} />
             <Route path="stock-history" element={<StockHistory />} />
             <Route path="repair" element={<SalesRepairPage />} />
+            <Route path="data-fix" element={<DataFix />} />
             <Route path="websiteOrders" element={<WebsiteOrder />} />
             <Route path="playground" element={<PlayGround />} />
             <Route path="underground" element={<UnderGround />} />
