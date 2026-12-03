@@ -75,6 +75,7 @@ function App() {
             <Route path="addSales" element={<AddSales />} />
             <Route path="marketing" element={<Marketing />} />
             <Route path="addMarketing" element={<AddMarketing />} />
+            <Route path="editMarketing/:id" element={<AddMarketing key="edit" />} />
             <Route path="payments" element={<Payments />} />
             <Route path="addPayments" element={<AddPayments />} />
             <Route path="upload" element={<FirestoreJsonUploader />} />

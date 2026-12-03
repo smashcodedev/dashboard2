@@ -35,6 +35,34 @@ const highlightText = (text, searchTerm) => {
 };
 
 /* ---------------------------
+   Sort Value Helper
+   Turns Firestore Timestamps, {seconds} objects, Date objects,
+   date strings and numeric strings into numbers so they compare
+   correctly. Everything else is returned as-is.
+--------------------------- */
+const DATE_STRING = /^\d{4}-\d{2}-\d{2}|^[A-Za-z]{3,9} \d{1,2},? \d{4}|^\d{1,2}[/-]\d{1,2}[/-]\d{2,4}/;
+
+const toSortable = (val) => {
+  if (val === null || val === undefined || val === "") return null;
+  if (typeof val === "number") return val;
+  if (val instanceof Date) return val.getTime();
+  if (typeof val?.toMillis === "function") return val.toMillis();
+  if (typeof val?.seconds === "number") {
+    return val.seconds * 1000 + Math.floor((val.nanoseconds || 0) / 1e6);
+  }
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    if (trimmed !== "" && !isNaN(trimmed)) return Number(trimmed);
+    if (DATE_STRING.test(trimmed)) {
+      const t = Date.parse(trimmed);
+      if (!isNaN(t)) return t;
+    }
+    return trimmed.toLowerCase();
+  }
+  return val;
+};
+
+/* ---------------------------
    SmartTable Component
 --------------------------- */
 export const SmartTable = ({
@@ -53,6 +81,7 @@ export const SmartTable = ({
 }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
+  // Newest first by default.
   const [sort, setSort] = useState({ key: columns[0]?.key, dir: "desc" });
   const [currentPage, setCurrentPage] = useState(1);
   
@@ -85,15 +114,20 @@ export const SmartTable = ({
     }
 
     result.sort((a, b) => {
-      const valA = a[sort.key];
-      const valB = b[sort.key];
+      const valA = toSortable(a[sort.key]);
+      const valB = toSortable(b[sort.key]);
       const factor = sort.dir === "asc" ? 1 : -1;
 
-      if (!isNaN(valA) && !isNaN(valB)) {
-        return (Number(valA) - Number(valB)) * factor;
+      // Empty values always go to the end.
+      const emptyA = valA === null || valA === undefined || valA === "";
+      const emptyB = valB === null || valB === undefined || valB === "";
+      if (emptyA || emptyB) return emptyA === emptyB ? 0 : emptyA ? 1 : -1;
+
+      if (typeof valA === "number" && typeof valB === "number") {
+        return (valA - valB) * factor;
       }
 
-      return valA > valB ? factor : -factor;
+      return String(valA).localeCompare(String(valB)) * factor;
     });
 
     return result;

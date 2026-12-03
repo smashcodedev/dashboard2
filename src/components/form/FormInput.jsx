@@ -41,8 +41,10 @@ function FormInput({ field, register, control, computedValues }) {
             defaultValue={field.defaultValue || new Date()}
             render={({ field: dateField }) => (
               <DatePicker
-                selected={dateField.value}
+                selected={dateField.value || null}
                 onChange={dateField.onChange}
+                isClearable={!!field.clearable}
+                placeholderText={field.placeholder}
                 dateFormat="dd/MM/yyyy"
                 className={`pl-10 ${baseInput}`}
                 wrapperClassName="w-full"

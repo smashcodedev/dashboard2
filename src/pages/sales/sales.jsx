@@ -436,8 +436,9 @@ useEffect(() => {
   const filteredSalesData = filteredData.filter((s) => {
     if (!isCustomRangeValid) return true;
 
-    const relevantDate = getRelevantDate(s);
-    return isInRange(relevantDate);
+    // Date range / presets filter by the status date
+    // (deliveredAt, returnedAt, inProgressAt, underAttempt), falling back to the order date.
+    return isInRange(getRelevantDate(s));
   }
   );
 
