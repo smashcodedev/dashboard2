@@ -1,3 +1,5 @@
+export const MARKETING_TYPES = ["Meta Ad", "Daraz Ad", "Other"];
+
 export const marketingFields = [
   {
     section: "Marketing Details",
@@ -12,7 +14,7 @@ export const marketingFields = [
         label: "Expense Type",
         name: "expenseType",
         type: "select",
-        options: ["Meta Ad", "Daraz Ad", "Other"],
+        options: MARKETING_TYPES,
         required: true,
       },
       {
@@ -26,6 +28,25 @@ export const marketingFields = [
         name: "amount",
         type: "number",
         required: true,
+      },
+    ],
+  },
+  {
+    section: "Order Date Range (auto-tag sales)",
+    fields: [
+      {
+        label: "From (order date)",
+        name: "startDate",
+        type: "date",
+        clearable: true,
+        placeholder: "No range",
+      },
+      {
+        label: "To (order date)",
+        name: "endDate",
+        type: "date",
+        clearable: true,
+        placeholder: "No range",
       },
     ],
   },

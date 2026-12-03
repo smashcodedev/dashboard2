@@ -21,7 +21,7 @@ export default function MarketingEditModal({ entry, entries, isOpen, onClose, on
 
   useEffect(() => {
     if (entry) {
-      reset({ date: toDate(entry.date) || new Date(), expenseType: entry.expenseType || "", adId: entry.adId || "", amount: entry.amount ?? 0 });
+      reset({ date: toDate(entry.date) || new Date(), expenseType: entry.expenseType || "", adId: entry.adId || "", amount: entry.amount ?? 0, startDate: toDate(entry.startDate), endDate: toDate(entry.endDate) });
       setErrors([]);
       setPending(null);
     }
@@ -42,7 +42,7 @@ export default function MarketingEditModal({ entry, entries, isOpen, onClose, on
     setPending({ data, change });
   };
 
-  const confirm = () => onSave({ id: entry.id, ...pending.data, amount: Number(pending.data.amount) });
+  const confirm = () => onSave({ id: entry.id, previousAdId: entry.adId, ...pending.data, amount: Number(pending.data.amount) });
 
   return (
     <BaseModal isOpen={isOpen} onClose={onClose} title={pending ? "Check the change" : "Edit Marketing Expense"} size={pending ? "short" : "default"}>
@@ -77,7 +77,11 @@ export default function MarketingEditModal({ entry, entries, isOpen, onClose, on
               ))}
             </div>
           )}
-          <p className="text-xs text-slate-500">Sales that already took an ad cost from this entry keep the number they saved.</p>
+          <p className="text-xs text-slate-500">
+            {pending.data.startDate && pending.data.endDate
+              ? "This entry has an order date range: sales placed in it (on matching platforms) get this Ad ID, sales now outside it lose it, and the ad cost is shared again across its sales."
+              : "Sales that already took an ad cost from this entry keep the number they saved."}
+          </p>
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={() => setPending(null)} disabled={isSaving} className="px-4 py-2 rounded-lg text-sm font-medium bg-gray-200">Back</button>
             <button type="button" onClick={confirm} disabled={isSaving} className="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-green-600 hover:bg-green-500 flex items-center gap-2 disabled:opacity-60">
