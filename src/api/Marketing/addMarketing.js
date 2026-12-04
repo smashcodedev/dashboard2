@@ -1,8 +1,10 @@
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { validateMarketing } from "./validateMarketing";
 import { db } from "../../firebase/firebase";
+import { normalizeMarketingInput } from "./normalizeMarketing";
 
-export const addMarketing = async (marketingData) => {
+export const addMarketing = async (input) => {
+  const marketingData = normalizeMarketingInput(input);
   const errors = validateMarketing(marketingData, { requireDate: false });
   if (errors.length) throw new Error(errors.join(" "));
   try {

@@ -23,6 +23,8 @@ export function describeMarketingChange(oldEntry, next, entries) {
   add("Expense type", oldEntry.expenseType || "-", next.expenseType || "-");
   add("Ad ID", oldEntry.adId || "-", String(next.adId ?? "").trim() || "-");
   add("Amount", money(oldEntry.amount), money(next.amount));
+  const range = (e) => (e?.startDate && e?.endDate ? `${formatPkDate(e.startDate)} → ${formatPkDate(e.endDate)}` : "No range");
+  add("Order date range", range(oldEntry), range(next));
 
   const oldMonth = pkMonth(oldEntry.date), newMonth = pkMonth(next.date);
   const before = monthTotals(entries);

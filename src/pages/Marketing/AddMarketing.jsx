@@ -3,6 +3,7 @@ import { DynamicForm } from "../../components/form/DynamicForm";
 import { marketingFields } from "./config/MarketingFormConfig";
 import { useAddMarketing } from "../../hooks/Marketing/useAddMarketing";
 import { ArrowLeft } from "lucide-react";
+import { tagSummary } from "./utils/tagSummary";
 import { useNavigate } from "react-router-dom";
 
 export default function AddMarketing() {
@@ -20,8 +21,10 @@ export default function AddMarketing() {
 
   const onSubmit = (data) => {
     addMarketing(data, {
-      onSuccess: () => {
-        alert("Marketing expense added successfully!");
+      onSuccess: ({ tagging }) => {
+        alert(tagging ? `Marketing expense added.
+
+${tagSummary(tagging, data.expenseType)}` : "Marketing expense added successfully!");
         reset();
       },
       onError: (err) => {

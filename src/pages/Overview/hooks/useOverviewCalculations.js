@@ -294,7 +294,7 @@ export default function useOverviewCalculations(startDate, endDate, dateFilter, 
                 summary,
                 damagPayments,
             };
-        }, [filteredSales, filteredPayments, filteredMarketing, filteredDamag]);
+        }, [filteredSales, filteredSalesTotal, filteredSalesConfirm, filteredPayments, filteredMarketing, filteredDamag]);
 
     const inProgressSummary = {
         totalSales: inProgressSales.reduce(

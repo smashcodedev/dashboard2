@@ -17,5 +17,9 @@ export function validateMarketing(data, { requireDate = true } = {}) {
   if ((requireDate || hasDate) && toMillis(data?.date) === null) errors.push("Choose a valid date.");
   if (!MARKETING_TYPES.includes(data?.expenseType)) errors.push("Choose the expense type.");
   if (!String(data?.adId ?? "").trim()) errors.push("Ad ID is required.");
+  // Optional order-date range for auto-tagging sales: both or neither, From on or before To
+  const hasStart = !!data?.startDate, hasEnd = !!data?.endDate;
+  if (hasStart !== hasEnd) errors.push("Pick both From and To order dates, or leave both empty.");
+  else if (hasStart && toMillis(data.startDate) > toMillis(data.endDate)) errors.push("The From date must be on or before the To date.");
   return errors;
 }

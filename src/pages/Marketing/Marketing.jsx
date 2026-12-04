@@ -5,10 +5,12 @@ import { Loader2, CheckCircle2, Trash2, Pencil } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { useMarketing } from "../../hooks/Marketing/useMarketing";
+import { useSales } from "../../hooks/Sales/useSales";
 import { SmartTable } from "../../components/Table/Table";
 import useDelMarketing from "../../hooks/Marketing/useDelMarketing";
 import { useUpdateMarketing } from "../../hooks/Marketing/useUpdateMarketing";
 import MarketingEditModal from "./components/MarketingEditModal";
+import { tagSummary } from "./utils/tagSummary";
 import { DeleteConfirmModal } from "../sales/components/DeleteConfirm";
 
 const MARKETING_TYPES = ["Meta Ad", "Daraz Ad", "Other"];
@@ -16,6 +18,7 @@ const MARKETING_TYPES = ["Meta Ad", "Daraz Ad", "Other"];
 export default function Marketing() {
   const [openDel, setOpenDel] = useState(false);
   const { Marketing: marketingData, isLoading } = useMarketing();
+  const { Sales } = useSales();
   const [entries, setEntries] = useState([]);
   const [showToast, setShowToast] = useState(false);
   const { deleteMarketing, isLoading: isdeleting } = useDelMarketing();
@@ -31,9 +34,22 @@ export default function Marketing() {
 
   const formatDate = (timestamp) => formatPkDate(timestamp);
 
+  // How many sales carry each Ad ID
+  const salesPerAd = useMemo(() => {
+    const counts = {};
+    (Sales || []).forEach((s) => {
+      const id = String(s.ad_id || "").trim();
+      if (id) counts[id] = (counts[id] || 0) + 1;
+    });
+    return counts;
+  }, [Sales]);
+
   const handleUpdate = (data) => {
     updateMarketing(data, {
-      onSuccess: () => {
+      onSuccess: ({ tagging }) => {
+        if (tagging) alert(`Marketing expense updated.
+
+${tagSummary(tagging, data.expenseType)}`);
         setEditEntry(null);
         setToastText("Entry Updated");
         setShowToast(true);
@@ -60,6 +76,23 @@ export default function Marketing() {
     },
     { label: "Expense Type", key: "expenseType" },
     { label: "Ad ID", key: "adId" },
+    {
+      label: "Order Date Range",
+      key: "startDate",
+      render: (_, row) =>
+        row.startDate && row.endDate ? (
+          <span className="text-xs font-semibold whitespace-nowrap">
+            {formatPkDate(row.startDate)} → {formatPkDate(row.endDate)}
+          </span>
+        ) : (
+          <span className="text-slate-400 italic text-xs">No range</span>
+        ),
+    },
+    {
+      label: "Sales",
+      key: "salesCount",
+      render: (_, row) => <span className="text-xs font-semibold">{salesPerAd[String(row.adId || "").trim()] || 0}</span>,
+    },
     {
       label: "Amount",
       key: "amount",
