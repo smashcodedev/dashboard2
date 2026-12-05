@@ -56,7 +56,8 @@ export const SmartTable = ({
   const [searchTerm, setSearchTerm] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
   const dateCol = columns.find(isDateColumn);
-  const [sort, setSort] = useState({ key: columns[0]?.key, dir: isDateColumn(columns[0]) ? "asc" : "desc" });
+  // Newest first, always (the user wants the latest at the top)
+  const [sort, setSort] = useState({ key: columns[0]?.key, dir: "desc" });
   const [currentPage, setCurrentPage] = useState(1);
   
 

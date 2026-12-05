@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Step 3 tests: lists in true date order (oldest first by default); number dates and missing dates in the right place.
+// Step 3 tests: lists in true date order (newest first by default); number dates and missing dates in the right place.
 import { describe, it, expect } from "vitest";
 import { render, fireEvent, cleanup } from "@testing-library/react";
 import { Timestamp } from "firebase/firestore";
@@ -54,14 +54,14 @@ describe("sortRows", () => {
 describe("SmartTable (used by Sales, Marketing, Payments, Inventory, Assets, Sub-inventory)", () => {
   const columns = [{ label: "Date", key: "date", sort: true, render: (v) => (v === undefined ? "No Date" : formatPkDate(v)) }, { label: "Order", key: "id" }];
   const order = (container) => [...container.querySelectorAll("tbody tr")].map((tr) => tr.querySelectorAll("td")[2].textContent);
-  it("starts OLDEST first and the toggle flips it; no-date rows are last with a note", () => {
+  it("starts NEWEST first and the toggle flips it; no-date rows are last with a note", () => {
     const { container, getByText } = render(<SmartTable columns={columns} data={rows} enablePagination={false} />);
-    expect(order(container)).toEqual(sortRows(rows, "date", "asc", col).map((r) => r.id));
-    expect(getByText("Oldest first")).toBeTruthy();
-    expect(container.textContent).toContain("1 record(s) have no date");
-    fireEvent.click(getByText("Oldest first"));
     expect(order(container)).toEqual(sortRows(rows, "date", "desc", col).map((r) => r.id));
     expect(getByText("Newest first")).toBeTruthy();
+    expect(container.textContent).toContain("1 record(s) have no date");
+    fireEvent.click(getByText("Newest first"));
+    expect(order(container)).toEqual(sortRows(rows, "date", "asc", col).map((r) => r.id));
+    expect(getByText("Oldest first")).toBeTruthy();
     cleanup();
   });
   it("shows the year on every date (Jan 2025 and Jan 2026 are different)", () => {
