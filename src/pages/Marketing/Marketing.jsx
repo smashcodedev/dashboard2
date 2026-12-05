@@ -1,5 +1,7 @@
 import { formatPkDate } from "../../utils/pkTime";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import DatePicker from "react-datepicker";
+import { endOfDay, getAdRange, startOfDay, toJsDate } from "./utils/adRange";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, CheckCircle2, Trash2, Pencil } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -24,13 +26,28 @@ export default function Marketing() {
   const { deleteMarketing, isLoading: isdeleting } = useDelMarketing();
   const [selectedEntry, setSelectedEntry] = useState(false);
   const [editEntry, setEditEntry] = useState(null);
+  const [[filterStart, filterEnd], setFilterRange] = useState([null, null]);
   const [toastText, setToastText] = useState("Entry Updated");
   const { updateMarketing, isLoading: isUpdating } = useUpdateMarketing();
 
   // sync fetched data
-  useMemo(() => {
+  useEffect(() => {
     if (marketingData) setEntries(marketingData);
   }, [marketingData]);
+
+  // Filter by order date: ads whose range overlaps the picked range.
+  // Ads without a range are matched by their expense date.
+  const filteredEntries = useMemo(() => {
+    if (!filterStart || !filterEnd) return entries;
+    const from = startOfDay(filterStart);
+    const to = endOfDay(filterEnd);
+    return entries.filter((ad) => {
+      const range = getAdRange(ad);
+      if (range) return range.start <= to && range.end >= from;
+      const d = toJsDate(ad.date);
+      return !!d && d >= from && d <= to;
+    });
+  }, [entries, filterStart, filterEnd]);
 
   const formatDate = (timestamp) => formatPkDate(timestamp);
 
@@ -119,7 +136,7 @@ ${tagSummary(tagging, data.expenseType)}`);
               setOpenDel(true);
             }}
             className="p-2 text-red-600 hover:text-red-800 rounded-lg"
-            title="Delete Sale"
+            title="Delete Marketing"
           >
             <Trash2 size={16} />
           </button>
@@ -131,13 +148,31 @@ ${tagSummary(tagging, data.expenseType)}`);
   return (
     <div className="max-w-6xl mx-auto p-8 min-h-screen text-white">
       {/* Header with Add button */}
-      <div className="mb-4 flex justify-between items-center">
+      <div className="mb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <Link
           to="/addMarketing"
           className="bg-blue-400 px-4 py-2 rounded-xl text-white font-bold"
         >
           Add Marketing Stats
         </Link>
+
+        <div className="flex items-center gap-3 text-slate-700">
+          <DatePicker
+            selectsRange
+            startDate={filterStart}
+            endDate={filterEnd}
+            onChange={(update) => setFilterRange(update)}
+            isClearable
+            placeholderText="Filter by order date"
+            className="border rounded px-3 py-1 bg-white text-black"
+            dateFormat="dd/MM/yyyy"
+          />
+          {filterStart && filterEnd && (
+            <span className="text-xs text-slate-500 whitespace-nowrap">
+              {filteredEntries.length} of {entries.length} ads
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Toast (optional, could be removed since no actions) */}
@@ -165,7 +200,7 @@ ${tagSummary(tagging, data.expenseType)}`);
       ) : (
         <SmartTable
           columns={columns}
-          data={entries}
+          data={filteredEntries}
           filterOptions={MARKETING_TYPES}
           filterKey={"expenseType"}
         />

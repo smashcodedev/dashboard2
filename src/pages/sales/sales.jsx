@@ -357,8 +357,9 @@ export default function Sales() {
   const filteredSalesData = filteredData.filter((s) => {
     if (!isCustomRangeValid) return false;
 
-    const relevantDate = getRelevantDate(s);
-    return isInRange(relevantDate, startDate, endDate, dateFilter);
+    // Date range / presets filter by the status date
+    // (deliveredAt, returnedAt, inProgressAt, underAttempt), falling back to the order date.
+    return isInRange(getRelevantDate(s), startDate, endDate, dateFilter);
   }
   );
 
