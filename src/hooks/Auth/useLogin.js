@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
-import { LoginWithEmail } from "../../api/Auth/Auth";
+import { LoginWithEmail, GetCurrentUser } from "../../api/Auth/Auth";
 
 export function useLogin() {
   const queryClient = useQueryClient();
@@ -10,8 +10,9 @@ export function useLogin() {
     mutationFn: ({ email, password }) => LoginWithEmail(email, password),
     onSuccess: async (data) => {
       toast.success("Welcome Back");
-      // Refetch the user in the background; don't block navigation on it
-      queryClient.invalidateQueries({ queryKey: ["currentUser"] });
+      // Load the signed-in user before leaving the login page; otherwise the
+      // route guard still sees the old "not logged in" value and sends you back.
+      await queryClient.fetchQuery({ queryKey: ["currentUser"], queryFn: GetCurrentUser, staleTime: 0 });
 
       navigate("/", { replace: true });
     },

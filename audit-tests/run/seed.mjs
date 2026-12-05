@@ -1,6 +1,6 @@
 // Fills the LOCAL emulators with test data and one admin login. Run after the emulators are up: node run/seed.mjs
 // Test login for the emulator only (not a real account):
-export const LOGIN = { email: "admin@creativeghar.test", password: "Emulator-Test-2026!" };
+export const LOGIN = { email: "admin@creativeghar.test", password: "emu-test-123" };
 
 const FS = "http://127.0.0.1:8080/v1/projects/demo-audit/databases/(default)/documents";
 const AUTH = "http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake";
