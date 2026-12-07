@@ -12,7 +12,7 @@ export class DuplicateSaleError extends Error {
 
 const NUMERIC_FIELDS = [
   "quantity", "salesPrice", "totalAmount", "productCost", "designCost", "darazCommission", "handleFee",
-  "freeShipping", "paymentFee", "tax", "additionalCost", "paymentToReceive", "netProfit",
+  "freeShipping", "paymentFee", "tax", "additionalCost", "paymentToReceive", "netProfit", "advance",
 ];
 
 const slug = (s) => String(s ?? "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 80);

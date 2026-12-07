@@ -73,7 +73,8 @@ export const calculateSalesValues = ({
   additionalCost = 0,
   COSTING_CONFIG,
   additionalCostUsed,
-  adCost = 0
+  adCost = 0,
+  advance = 0
 }) => {
   const jsDate =
     date?.toDate instanceof Function ? date.toDate() : new Date(date);
@@ -109,7 +110,8 @@ export const calculateSalesValues = ({
     productCost,
     designCost,
     darazCommission,
-    paymentToReceive,
+    // the customer's advance is already in hand: it lowers what is still to receive, not the profit
+    paymentToReceive: paymentToReceive - (Number(advance) || 0),
     netProfit,
     labourCost,
     packingCost,

@@ -39,7 +39,8 @@ export const calculateSalesValues = ({
   userDesignCost,
   isSelf = false,
   additionalCostUsed,
-  costingConfig, // NEW param
+  costingConfig, // NEW param,
+  advance = 0,
 }) => {
 
   const mergedConfig = costingConfig || [];
@@ -65,7 +66,8 @@ export const calculateSalesValues = ({
       productCost,
       designCost,
       darazCommission,
-      paymentToReceive,
+      // advance lowers what is still to receive, not the profit
+      paymentToReceive: paymentToReceive - (Number(advance) || 0),
       netProfit,
       labourCost, packingCost,
     };
@@ -107,7 +109,7 @@ export const calculateSalesValues = ({
     productCost,
     designCost,
     darazCommission,
-    paymentToReceive,
+    paymentToReceive: paymentToReceive - (Number(advance) || 0),
     netProfit,
     statusHistory,
     labourCost, packingCost

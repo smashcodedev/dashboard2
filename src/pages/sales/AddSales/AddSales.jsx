@@ -115,6 +115,7 @@ export default function AddSales() {
       additionalCost: Number(values.additionalCost || 0),
       costingConfig: COSTING_CONFIG,
       userDesignCost: Number(values.designCost || 0),
+      advance: Number(values.advance || 0),
       isSelf: values.platform === "self",
       additionalCostUsed: Number(values.additionalCostUsed || 0)
     });
@@ -151,7 +152,8 @@ export default function AddSales() {
     setValue,
     COSTING_CONFIG,
     values.designCost,
-    values.additionalCostUsed
+    values.additionalCostUsed,
+    values.advance
   ]);
 
   useEffect(() => {

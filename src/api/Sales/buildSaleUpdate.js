@@ -19,7 +19,7 @@ export const isMoneyField = (name) => MONEY_FIELDS.includes(name);
 const NUMERIC_FIELDS = [
   "quantity", "salesPrice", "handleFee", "freeShipping", "paymentFee", "tax", "additionalCost", "additionalCostUsed",
   "adCost", "damageCost", "designCost", "productCost", "darazCommission", "paymentToReceive", "netProfit", "totalAmount",
-  "labourCost", "packingCost",
+  "labourCost", "packingCost", "advance",
 ];
 
 const toTimestamp = (v) => {
@@ -67,6 +67,7 @@ export function buildSaleUpdate(existingSale, updates, COSTING_CONFIG, { keepCos
     tax: merged.tax,
     additionalCostUsed: merged.additionalCostUsed || 0,
     additionalCost: merged.additionalCost || 0,
+    advance: merged.advance || 0,
     COSTING_CONFIG,
   });
 
