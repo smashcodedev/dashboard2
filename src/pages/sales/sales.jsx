@@ -1066,6 +1066,16 @@ export default function Sales() {
     {
       label: "Payment Status",
       key: "paymentStatus",
+      render: (val, row) => (
+        <span className="flex flex-col items-start gap-1">
+          {val}
+          {Number(row.advance) > 0 && (
+            <span className="rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap">
+              Advance paid
+            </span>
+          )}
+        </span>
+      ),
     },
 
 

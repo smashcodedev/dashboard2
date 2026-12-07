@@ -107,6 +107,11 @@ const salesFields = [
     section: "Summary",
     fields: [
       {
+        name: "advance",
+        label: "Advance Received",
+        type: "number",
+      },
+      {
         name: "paymentToReceive",
         label: "Payment To Receive",
         type: "computed",
