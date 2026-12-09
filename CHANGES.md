@@ -311,3 +311,12 @@ The "Stock History" menu item is hidden (`DashboardLayout.jsx`). The page, its r
 **History starts today:** old changes are not rebuilt; the first view is empty.
 **Tests:** `fixes/statushistory.emu.test.js` (3) and 3 new rules tests. The emulator test scripts now use `audit-tests/run/firebase.test.json` (open rules) because the rules file added earlier made every emulator test fail with "permission denied".
 **Undo:** revert this commit; old rows stay in the database and nothing reads them.
+
+---
+
+## Part C (porting): Order Cohorts page
+
+**What:** new menu item "Order Cohorts" (`/cohort`) with two tabs. **Cohort report:** orders grouped by the Pakistan day they were **placed**, showing how they stand now (delivered / returned / in-progress with the courier / under progress = being made; unknown statuses count as being made, so every order is counted once). Filters: from, to, product, platform, manager. Tiles: total orders, order value, delivery success rate, return rate, and the four outcomes. A per-day table with a Total row. **Status history:** searchable table of the rows from Part B (Pakistan time, newest first).
+**Files:** `pages/Cohort/Cohort.jsx`, `pages/Cohort/utils/cohort.js`, route in `App.jsx`, menu item in `DashboardLayout.jsx`.
+**Tests:** `fixes/cohort.test.js` (9), including 20 orders = 15 + 3 + 2 and the day boundary in Pakistan time. Checked in the running app on the emulator.
+**Undo:** revert this commit (display only, no stored data changes).

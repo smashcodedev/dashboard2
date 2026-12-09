@@ -41,6 +41,7 @@ const AdminRoute = lazy(() => import("./pages/Auth/AdminRoute"));
 const SubInventory = lazy(() => import("./pages/Inventory/SubInventory"));
 const Damag = lazy(() => import("./pages/Damag/index"));
 const StockHistory = lazy(() => import("./pages/StockHistory/StockHistory"));
+const Cohort = lazy(() => import("./pages/Cohort/Cohort"));
 const SalesRepairPage = lazy(() => import("./pages/Repair/Repair"));
 const DataFix = lazy(() => import("./pages/DataFix/DataFix")); // TEMPORARY (Step 12): delete after use
 const Assests = lazy(() => import("./pages/Inventory/Assests"));
@@ -81,6 +82,7 @@ function App() {
             <Route path="upload" element={<FirestoreJsonUploader />} />
             <Route path="damag" element={<Damag />} />
             <Route path="stock-history" element={<StockHistory />} />
+            <Route path="cohort" element={<Cohort />} />
             <Route path="repair" element={<SalesRepairPage />} />
             <Route path="data-fix" element={<DataFix />} />
             <Route path="websiteOrders" element={<WebsiteOrder />} />

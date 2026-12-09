@@ -18,6 +18,7 @@ import {
   BoomBox,
   Car,
   RefreshCw,
+  Layers,
 } from "lucide-react";
 
 const DashboardLayout = () => {
@@ -53,6 +54,7 @@ const DashboardLayout = () => {
     },
     { name: "Damags", path: "/damag", icon: <BoomBox size={18} /> },
     { name: "Orders From Website", path: "/websiteOrders", icon: <Car size={18} /> },
+    { name: "Order Cohorts", path: "/cohort", icon: <Layers size={18} /> },
     // { name: "Upload", path: "/upload", icon: <Settings size={18} /> },
     // { name: 'Costing', path: '/costing', icon: <Grape size={18} /> },
     // { name: 'inventary', path: '/stocks', icon: <Box size={18} /> },
