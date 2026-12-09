@@ -16,19 +16,20 @@
   --c-accent-bg: 0 0 0;
 }
 html.dark {
-  --c-bg: 11 17 32;
-  --c-surface: 21 30 48;
-  --c-s2: 28 39 60;
-  --c-s3: 36 49 74;
-  --c-s4: 51 65 90;
-  --c-border: 51 65 85;
-  --c-strong: 71 85 105;
-  --c-text: 241 245 249;
-  --c-t2: 203 213 225;
-  --c-t3: 148 163 184;
-  --c-accent: 96 165 250;
-  --c-ring: 59 130 246;
-  --c-accent-bg: 37 99 235;
+  /* graphite: near-black with a faint cool tint, indigo accent */
+  --c-bg: 12 12 15;
+  --c-surface: 22 22 27;
+  --c-s2: 28 28 34;
+  --c-s3: 36 36 44;
+  --c-s4: 48 48 58;
+  --c-border: 42 42 51;
+  --c-strong: 63 63 76;
+  --c-text: 237 237 242;
+  --c-t2: 196 196 208;
+  --c-t3: 148 148 164;
+  --c-accent: 129 140 248;
+  --c-ring: 99 102 241;
+  --c-accent-bg: 99 102 241;
 }
 @media print {
   html.dark {
