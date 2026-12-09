@@ -337,3 +337,5 @@ The "Stock History" menu item is hidden (`DashboardLayout.jsx`). The page, its r
 **Dark mode borders (staging):** the 4px boxes (Overview stat and finance panels) and the 4px column dividers become thin 1px soft lines in dark mode only; round spinners and the avatar are untouched. Light mode unchanged.
 
 **Dark mode borders, second pass (staging):** the 4px Overview boxes lose their border and get 16px rounded corners in dark mode; the column dividers inside them are removed. Table lines inside stay as thin soft lines. Light mode unchanged.
+
+**Dark mode, borderless and smooth (staging):** all borders are hidden in dark mode (buttons, inputs, tables, cards, popups); edges now come from the surface shades. Inputs and selects get a slightly lighter fill and an indigo focus outline, corners are rounder (10px controls, 16px cards), and heavy shadows are removed. Colours now fade smoothly (0.25s) on theme switch, hover and focus in both themes (not when the computer asks for reduced motion). Spinners and the avatar keep their rings. Light mode keeps its borders.
