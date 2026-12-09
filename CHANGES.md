@@ -304,3 +304,11 @@ The "Stock History" menu item is hidden (`DashboardLayout.jsx`). The page, its r
 **Before:** Rs 1,200 order, Rs 500 advance, delivered, courier pays 700 -> Overview showed Received 700 and the 500 was nowhere. **After:** the same, plus Advance Received 500.
 
 **Test:** `audit-tests/fixes/advance.test.js`. **Undo:** revert this commit.
+
+---
+
+## Payments: "Advance orders (balance not received)" tab (staging)
+
+**Why:** to see at a glance every order where the customer paid an advance and the rest is still owed.
+**What:** new tab on the Payments page listing sales with `advance > 0` and `paymentStatus` not "Received": date, order ID, customer, order status, total, advance, still to receive, plus totals on top (`components/AdvancePending.jsx`). Read-only, no data changed.
+**Undo:** revert this commit.
