@@ -113,7 +113,8 @@ const SalesDetailModal = ({ sale, onClose }) => {
       additionalCost: formData.additionalCost || 0,
       COSTING_CONFIG,
       adCost,
-      additionalCostUsed: formData.additionalCostUsed || 0
+      additionalCostUsed: formData.additionalCostUsed || 0,
+      advance: Number(formData.advance) || 0,
     });
   }, [formData, COSTING_CONFIG, adCost]);
 
@@ -152,6 +153,19 @@ const SalesDetailModal = ({ sale, onClose }) => {
         if (["order-confirm", "design-done", "Pasting", "Packed", "Pasted", "Printed"].includes(newStatus)) updatePayload.underAttempt = now;
         // a status change never recalculates the cost
         await updateSaleAsync({ saleId: sale.id, ...updatePayload });
+      }
+      else if (field.name === "advance") {
+        // the advance never recalculates costs: what is left to receive = full amount - new advance
+        const cur = currentSale();
+        const newAdvance = Number(formData.advance) || 0;
+        const fullAmount = (Number(cur.paymentToReceive) || 0) + (Number(cur.advance) || 0);
+        if (newAdvance < 0 || newAdvance > fullAmount) {
+          alert(`The advance must be between 0 and Rs ${fullAmount}.`);
+          setFormData((prev) => ({ ...prev, advance: cur.advance || 0 }));
+          setEditField(null);
+          return;
+        }
+        await updateSaleAsync({ saleId: sale.id, advance: newAdvance, paymentToReceive: fullAmount - newAdvance });
       }
       else if (isMoneyField(field.name)) {
         // this field changes the sale's money: show what would be saved and let the user choose

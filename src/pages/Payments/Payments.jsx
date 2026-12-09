@@ -14,6 +14,7 @@ import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import useDelPayments from "../../hooks/Payments/useDelPayments";
 import { DeleteConfirmModal } from "../sales/components/DeleteConfirm";
+import AdvancePending from "./components/AdvancePending";
 
 export default function Payments() {
   const { Payments: paymentsData, isLoading } = usePayments();
@@ -29,6 +30,7 @@ export default function Payments() {
   const [editingEntry, setEditingEntry] = useState(null);
   const [showToast, setShowToast] = useState(false);
   const [expandedRows, setExpandedRows] = useState({});
+  const [tab, setTab] = useState("payments"); // "payments" | "advance"
 
 
   const isInitialLoading = isLoading || isSaling;
@@ -371,6 +373,15 @@ export default function Payments() {
 
   return (
     <div className="max-w-6xl mx-auto p-8 min-h-screen text-white">
+      <div className="mb-4 flex flex-wrap gap-2">
+        {[["payments", "Payments"], ["advance", "Advance orders (balance not received)"]].map(([key, label]) => (
+          <button key={key} onClick={() => setTab(key)} className={`px-4 py-2 rounded-xl text-sm font-bold ${tab === key ? "bg-blue-500 text-white" : "bg-white text-slate-600"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "advance" ? <AdvancePending sales={Sales || []} /> : (<>
       <div className="mb-4 flex justify-between items-center">
         <Link to="/addPayments">
           <button className="bg-blue-400 px-4 py-2 rounded-xl text-white font-bold">
@@ -418,6 +429,7 @@ export default function Payments() {
           isLoading={isLoading || isSaling || isUpdating}
         />
       )}
+      </>)}
 
       <BaseModal
         isOpen={isModalOpen}

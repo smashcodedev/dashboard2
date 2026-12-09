@@ -290,3 +290,14 @@ The Inventory boxes look as before: name and status (EMPTY at 1 or less, LOW STO
 ## Stock History is not shown in the menu
 
 The "Stock History" menu item is hidden (`DashboardLayout.jsx`). The page, its route `/stock-history` and the lines the app writes are unchanged; open it by typing `/stock-history` in the address bar. To show it again, restore the one menu line.
+
+---
+
+## Part A (porting): advance money
+
+**What:** a customer's advance is stored on the sale (`advance`, default 0). It is never a Payment.
+**Why:** an advance typed as a Payment marked the order "Received" and the courier's later balance could not be linked.
+**Before / after:** `paymentToReceive` now = the old formula − advance in both calculators; `totalAmount` and `netProfit` are unchanged (profit uses the amount before the advance). New field "Advance Received" on the Add Sale form and the order popup (edit does not recalculate costs; must be 0..full amount). Sales table shows an amber "Advance paid" badge. Overview: two display-only cards (advance on delivered orders / advance held). Payments: a reminder and an amber warning when an amount is more than the chosen orders still owe (saving stays allowed), and an "Advance orders (balance not received)" tab.
+**Tests:** `audit-tests/fixes/advance.test.js`.
+**Not built (known gaps):** old advances typed as Payments need a reviewed one-time data fix; no "kept or refunded" for returned orders; any payment still marks an order Received even if partial.
+**Undo:** revert this commit; sales that already have an `advance` keep the field, which nothing else reads.

@@ -48,6 +48,8 @@ export default function useOverviewCalculations(startDate, endDate, dateFilter, 
                 grossProfit: 0,
                 indirectCosts: 0,
                 advertisement: 0,
+                advanceDelivered: 0,
+                advanceOpen: 0,
                 returnsWebsite: { amount: 0, quantity: 0 },
                 returnsDaraz: { amount: 0, quantity: 0 },
                 returnWhatapp: { amount: 0, quantity: 0 },
@@ -57,6 +59,11 @@ export default function useOverviewCalculations(startDate, endDate, dateFilter, 
                 damagBrokenReturn: {}
             };
 
+
+            // Advance money (display only): over the same date-filtered sales as the other numbers
+            const isDelivered = (s) => s?.orderStatus === "Delivered" || s?.orderStatus === "Reattempt-Delivered";
+            summary.advanceDelivered = filteredSales.reduce((n, s) => (isDelivered(s) ? n + (Number(s?.advance) || 0) : n), 0);
+            summary.advanceOpen = filteredSales.reduce((n, s) => (!isDelivered(s) ? n + (Number(s?.advance) || 0) : n), 0);
 
             summary.totalSales = filteredSales.reduce(
                 (sum, s) => sum + (s.totalAmount || 0),

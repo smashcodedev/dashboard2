@@ -3,6 +3,8 @@
 // import { DynamicForm } from "../../../components/form/DynamicForm";
 // import { useAddPayments } from "../../../hooks/Payments/useAddPayments";
 // import { useSales } from "../../../hooks/Sales/useSales";
+import { checkPaymentAgainstOrders } from "../utils/advanceCheck";
+import PaymentAdvanceNote from "./PaymentAdvanceNote";
 // import { ArrowLeft } from "lucide-react";
 // import { useNavigate } from "react-router-dom";
 
@@ -247,6 +249,7 @@ export default function AddPayments() {
 
   const watchedOrderIds = watch("orderIds") || [];
   const selectedOrderIds = useMemo(() => watchedOrderIds, [watchedOrderIds]);
+  const amountCheck = checkPaymentAgainstOrders({ amount: watch("amount"), selectedOrderIds, sales: Sales });
 
   const pendingSales = useMemo(() => {
     if (!Sales) return [];
@@ -352,6 +355,8 @@ export default function AddPayments() {
           }}
           className="space-y-6"
         />
+
+        <PaymentAdvanceNote check={amountCheck} />
 
         {/* Submit Button */}
         <div className="flex justify-end">

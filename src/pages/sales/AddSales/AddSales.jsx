@@ -116,7 +116,8 @@ export default function AddSales() {
       costingConfig: COSTING_CONFIG,
       userDesignCost: Number(values.designCost || 0),
       isSelf: values.platform === "self",
-      additionalCostUsed: Number(values.additionalCostUsed || 0)
+      additionalCostUsed: Number(values.additionalCostUsed || 0),
+      advance: Number(values.advance || 0),
     });
 
 

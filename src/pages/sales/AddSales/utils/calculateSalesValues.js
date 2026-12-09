@@ -40,6 +40,7 @@ export const calculateSalesValues = ({
   isSelf = false,
   additionalCostUsed,
   costingConfig, // NEW param
+  advance = 0, // money the customer paid up front; taken off what the courier must still pay
 }) => {
 
   const mergedConfig = costingConfig || [];
@@ -54,9 +55,10 @@ export const calculateSalesValues = ({
     const totalAmount = quantity * salesPrice;
     const addtionalCostProfit = additionalCost && additionalCostUsed ? additionalCost - additionalCostUsed : additionalCost || 0;
     const darazCommission = 0;
-    const paymentToReceive = totalAmount - darazCommission - 0 - 0 - 0 - 0;
+    const fullPayment = totalAmount - darazCommission - 0 - 0 - 0 - 0; // before the advance: profit uses this
+    const paymentToReceive = fullPayment - (Number(advance) || 0);
     const netProfitPre =
-      paymentToReceive - productCost - designCost  - labourCost - packingCost;
+      fullPayment - productCost - designCost  - labourCost - packingCost;
     const netProfit = netProfitPre + addtionalCostProfit
 
 
@@ -94,10 +96,10 @@ export const calculateSalesValues = ({
       : 0;
   const totalAmount = quantity * salesPrice;
   const darazCommission = totalAmount * darazCommissionRate;
-  const paymentToReceive =
-    totalAmount - darazCommission - handleFee - paymentFee - freeShipping - tax;
-  console.log(paymentToReceive)
-  const netProfitPre = paymentToReceive - productCost - designCost - labourCost - packingCost;
+  const fullPayment =
+    totalAmount - darazCommission - handleFee - paymentFee - freeShipping - tax; // before the advance: profit uses this
+  const paymentToReceive = fullPayment - (Number(advance) || 0);
+  const netProfitPre = fullPayment - productCost - designCost - labourCost - packingCost;
   const statusHistory = [{ date: date, status: "order-confirm" }]
 
 

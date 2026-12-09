@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { DynamicForm } from "../../../../components/form/DynamicForm";
 import { paymentsFields } from "../AddPayments";
+import { checkPaymentAgainstOrders } from "../../utils/advanceCheck";
+import PaymentAdvanceNote from "../PaymentAdvanceNote";
 
 const PaymentsModal = ({
   isOpen,
@@ -75,6 +77,7 @@ const PaymentsModal = ({
   const watchedOrderIds = watch("orderIds") || [];
 
   const selectedOrderIds = useMemo(() => watchedOrderIds, [watchedOrderIds]);
+  const amountCheck = checkPaymentAgainstOrders({ amount: watch("amount"), selectedOrderIds, sales: Sales });
 
   const handleCheck = useCallback(
     (orderId) => {
@@ -143,6 +146,8 @@ const PaymentsModal = ({
           register={(name, rules) => control.register(name, rules)}
           computedValues={{}}
         />
+
+        <PaymentAdvanceNote check={amountCheck} />
 
         <div className="flex justify-end mt-4">
           <button

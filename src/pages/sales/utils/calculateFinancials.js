@@ -73,7 +73,8 @@ export const calculateSalesValues = ({
   additionalCost = 0,
   COSTING_CONFIG,
   additionalCostUsed,
-  adCost = 0
+  adCost = 0,
+  advance = 0, // money the customer paid up front
 }) => {
   const jsDate =
     date?.toDate instanceof Function ? date.toDate() : new Date(date);
@@ -98,10 +99,11 @@ export const calculateSalesValues = ({
 
   const totalAmount = quantity * salesPrice;
   const darazCommission = totalAmount * darazCommissionRate;
-  const paymentToReceive =
-    totalAmount - darazCommission - handleFee - paymentFee - freeShipping - tax - adCost;
+  const fullPayment =
+    totalAmount - darazCommission - handleFee - paymentFee - freeShipping - tax - adCost; // before the advance: profit uses this
+  const paymentToReceive = fullPayment - (Number(advance) || 0);
 
-  const netProfitPre = paymentToReceive - productCost - designCost - labourCost - packingCost;
+  const netProfitPre = fullPayment - productCost - designCost - labourCost - packingCost;
   const netProfit = netProfitPre + addtionalCostProfit;
 
   return {

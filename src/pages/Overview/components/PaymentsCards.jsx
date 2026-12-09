@@ -83,6 +83,10 @@ import { format } from "../utils/OverviewFormating";
 /* ---------------- FLOW CONFIG (EDIT THIS ONLY) ---------------- */
 const flowConfig = [
   {
+    id: "rowAdvance",
+    nodes: ["advanceDelivered", "advanceOpen"],
+  },
+  {
     id: "row1",
     nodes: ["toReceive"],
   },
@@ -141,6 +145,18 @@ export default function PaymentsCards({
   /* ---------------- DATA MAP ---------------- */
   const getData = (type) => {
     const map = {
+      advanceDelivered: {
+        icon: DollarSign,
+        label: "Advance Received (delivered orders)",
+        value: summary?.advanceDelivered || 0,
+        color: "#16a34a",
+      },
+      advanceOpen: {
+        icon: DollarSign,
+        label: "Advance Held (orders not delivered yet)",
+        value: summary?.advanceOpen || 0,
+        color: "#d97706",
+      },
       toReceive: {
         icon: CreditCard,
         label: "To Receive",
@@ -219,7 +235,7 @@ export default function PaymentsCards({
                 </div>
 
                 {i !== row.nodes.length - 1 && (
-                  <FlowArrowRight active={active} />
+                  row.id === "rowAdvance" ? <div className="w-6" /> : <FlowArrowRight active={active} />
                 )}
               </div>
             );
