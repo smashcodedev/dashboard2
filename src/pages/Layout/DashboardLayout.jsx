@@ -52,6 +52,7 @@ const DashboardLayout = () => {
       icon: <MonitorPauseIcon size={18} />,
     },
     { name: "Damags", path: "/damag", icon: <BoomBox size={18} /> },
+    { name: "Order Cohorts", path: "/cohort", icon: <LayoutDashboard size={18} /> },
     { name: "Orders From Website", path: "/websiteOrders", icon: <Car size={18} /> },
     // { name: "Upload", path: "/upload", icon: <Settings size={18} /> },
     // { name: 'Costing', path: '/costing', icon: <Grape size={18} /> },
