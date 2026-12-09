@@ -329,3 +329,9 @@ The "Stock History" menu item is hidden (`DashboardLayout.jsx`). The page, its r
 **Note:** the old toggle only set a class that Tailwind did not read (its `dark:` classes followed the computer's setting). Now they follow the toggle.
 **Checked:** in the running app (emulator): dark and light, toggle, reload keeps the choice, Overview, Sales and Cohorts pages. Not checked: a real print preview, phone width.
 **Undo:** revert this commit. `src/theme/theme.css` was generated once from a throw-away script; edit the CSS directly from now on.
+
+---
+
+## Part E (porting): checks
+
+Lint 0 errors (warnings were already there), build passes. Tests on the emulator or pure: 132 pure (incl. `advance.test.js`, `cohort.test.js`), 54 emulator (incl. `statushistory.emu.test.js`; this also re-runs the earlier popup and Inventory-box emulator tests that were pending), 27 security-rules tests. Publish the updated `firestore.rules` (adds `orderStatusHistory`) before using Part B on real data. Not pushed or merged.
