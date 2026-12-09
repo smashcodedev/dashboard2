@@ -335,3 +335,5 @@ The "Stock History" menu item is hidden (`DashboardLayout.jsx`). The page, its r
 **Dark mode palette and loader (staging):** replaced the navy dark palette with a graphite one (near-black, faint cool tint, indigo accent), by changing only the dark tokens in `src/theme/theme.css`. The full-page loader (`components/Loader.jsx`) now uses the page colour and a solid green spinner (it was a faint ring in dark mode).
 
 **Dark mode borders (staging):** the 4px boxes (Overview stat and finance panels) and the 4px column dividers become thin 1px soft lines in dark mode only; round spinners and the avatar are untouched. Light mode unchanged.
+
+**Dark mode borders, second pass (staging):** the 4px Overview boxes lose their border and get 16px rounded corners in dark mode; the column dividers inside them are removed. Table lines inside stay as thin soft lines. Light mode unchanged.

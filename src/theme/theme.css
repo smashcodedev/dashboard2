@@ -160,8 +160,9 @@ html { color-scheme: light; }
 
 
   /* Thick borders (4px boxes and dividers) look heavy on dark: make them thin, soft lines. */
-  html.dark .border-4:not(.rounded-full) { border-width: 1px; border-color: rgb(var(--c-border)); } /* round spinners and the avatar keep theirs */
-  html.dark .sm\:border-r-4 { border-right-width: 1px; border-color: rgb(var(--c-border)); }
+  html.dark .border-4:not(.rounded-full) { border-width: 0; border-radius: 16px; } /* no border, smooth corners; round spinners and the avatar keep theirs */
+  html.dark .sm\:border-r-4 { border-right-width: 0; }
+  html.dark .border-4:not(.rounded-full) table, html.dark .border-4:not(.rounded-full) tr { border-color: rgb(var(--c-border)); }
   html.dark .border-gray-400, html.dark .border-gray-600 { border-color: rgb(var(--c-border)); }
   html.dark .rounded-lg.shadow-inner { box-shadow: none; }
 }
