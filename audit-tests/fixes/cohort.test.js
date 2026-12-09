@@ -11,9 +11,10 @@ describe("cohort report", () => {
     expect(outcomeOf("Reattempt-Delivered")).toBe("delivered");
     expect(outcomeOf("Return")).toBe("returned");
     expect(outcomeOf("Declined")).toBe("returned");
-    expect(outcomeOf("In-Progress")).toBe("pending");
-    expect(outcomeOf("Reattempt-In-Progress")).toBe("pending");
-    expect(outcomeOf("order-confirm")).toBe("pending");
+    expect(outcomeOf("In-Progress")).toBe("inProgress");
+    expect(outcomeOf("Reattempt-In-Progress")).toBe("inProgress");
+    expect(outcomeOf("order-confirm")).toBe("underProgress");
+    expect(outcomeOf("Packed")).toBe("underProgress");
   });
 
   test("the 1 January example: 20 orders = 15 delivered + 3 returned + 2 pending, outcomes after the range still count", () => {
@@ -26,7 +27,7 @@ describe("cohort report", () => {
     const orders = filterOrders([...jan1, ...other], { from: "2026-01-01", to: "2026-01-01" });
     expect(orders).toHaveLength(20);
     const t = summarize(orders);
-    expect([t.orders, t.delivered.orders, t.returned.orders, t.pending.orders]).toEqual([20, 15, 3, 2]);
+    expect([t.orders, t.delivered.orders, t.returned.orders, t.inProgress.orders + t.underProgress.orders]).toEqual([20, 15, 3, 2]);
     expect(t.deliveryRate).toBeCloseTo(75);
     expect(t.returnRate).toBeCloseTo(15);
   });
@@ -37,8 +38,8 @@ describe("cohort report", () => {
     expect(t.orders).toBe(3);
     expect(t.units).toBe(6);
     expect(t.value).toBe(6000);
-    expect(t.delivered.orders + t.returned.orders + t.pending.orders).toBe(t.orders);
-    expect(t.delivered.units + t.returned.units + t.pending.units).toBe(t.units);
+    expect(t.delivered.orders + t.returned.orders + t.inProgress.orders + t.underProgress.orders).toBe(t.orders);
+    expect(t.delivered.units + t.returned.units + t.inProgress.units + t.underProgress.units).toBe(t.units);
     const rows = byDay(orders);
     expect(rows.map((r) => r.day)).toEqual(["2026-01-02", "2026-01-01"]);
     expect(rows.reduce((n, r) => n + r.orders, 0)).toBe(3);

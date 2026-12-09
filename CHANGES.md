@@ -312,3 +312,11 @@ The "Stock History" menu item is hidden (`DashboardLayout.jsx`). The page, its r
 **Why:** to see at a glance every order where the customer paid an advance and the rest is still owed.
 **What:** new tab on the Payments page listing sales with `advance > 0` and `paymentStatus` not "Received": date, order ID, customer, order status, total, advance, still to receive, plus totals on top (`components/AdvancePending.jsx`). Read-only, no data changed.
 **Undo:** revert this commit.
+
+---
+
+## Order Cohorts: clearer words, In-Progress and Under Progress split (staging)
+
+**Why:** "Orders received" read like money received, and "Pending" mixed orders still being made with orders with the courier.
+**Before:** Orders received / Delivered / Returned / Pending. **After:** Total orders / Delivered / Returned / In-Progress (with the courier) / Under Progress (being made). Delivered + Returned + In-Progress + Under Progress = Total orders (checked in `audit-tests/fixes/cohort.test.js`). Rates are unchanged. Display only, no stored data changed. An unknown status counts as Under Progress so every order is counted once.
+**Undo:** revert this commit.

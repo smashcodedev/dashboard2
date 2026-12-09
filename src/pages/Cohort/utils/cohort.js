@@ -1,9 +1,15 @@
-import { deliveredStatuses, returnStatuses } from "../../../utils/Constants";
+import { deliveredStatuses, inProgressStatuses, returnStatuses } from "../../../utils/Constants";
 import { pkDay } from "../../../utils/pkTime";
 
-/** delivered / returned / pending, from the order's LATEST status (same status lists the Overview uses). */
+/**
+ * delivered / returned / inProgress (with the courier) / underProgress (still being made), from the order's LATEST status
+ * (same status lists the Overview uses). A status we don't know counts as underProgress so every order is counted once.
+ */
 export const outcomeOf = (status) =>
-  deliveredStatuses.includes(status) ? "delivered" : returnStatuses.includes(status) ? "returned" : "pending";
+  deliveredStatuses.includes(status) ? "delivered"
+    : returnStatuses.includes(status) ? "returned"
+    : inProgressStatuses.includes(status) ? "inProgress"
+    : "underProgress";
 
 /** The day the order was created (Pakistan day, "YYYY-MM-DD"): the order date, never a delivery or return date. */
 export const orderDay = (sale) => pkDay(sale?.date ?? sale?.createdAt);
@@ -28,7 +34,8 @@ const emptyTotals = () => ({
   orders: 0, units: 0, value: 0,
   delivered: { orders: 0, units: 0 },
   returned: { orders: 0, units: 0 },
-  pending: { orders: 0, units: 0 },
+  inProgress: { orders: 0, units: 0 },
+  underProgress: { orders: 0, units: 0 },
 });
 
 const orderValue = (s) => Number(s.totalAmount) || (Number(s.quantity) || 0) * (Number(s.salesPrice) || 0);

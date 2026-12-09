@@ -74,24 +74,25 @@ function CohortReport() {
       ) : (
         <>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <Stat label="Orders received" value={total.orders} sub={`${total.units} units`} />
+            <Stat label="Total orders" value={total.orders} sub={`${total.units} units`} />
             <Stat label="Order value" value={money(total.value)} />
             <Stat label="Delivery success rate" value={pct(total.deliveryRate)} sub="delivered ÷ total orders" />
             <Stat label="Return rate" value={pct(total.returnRate)} sub="returned ÷ total orders" />
             <Stat label="Delivered" value={total.delivered.orders} sub={`${total.delivered.units} units`} />
             <Stat label="Returned" value={total.returned.orders} sub={`${total.returned.units} units`} />
-            <Stat label="Pending" value={total.pending.orders} sub={`${total.pending.units} units`} />
+            <Stat label="In-Progress" value={total.inProgress.orders} sub={`${total.inProgress.units} units, with the courier`} />
+            <Stat label="Under Progress" value={total.underProgress.orders} sub={`${total.underProgress.units} units, being made`} />
           </div>
 
           <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
             <table className="w-full text-sm text-left text-slate-800">
               <thead className="text-xs uppercase text-slate-500 bg-slate-50">
                 <tr>
-                  {["Order date", "Orders", "Units", "Order value", "Delivered", "Returned", "Pending", "Delivery %", "Return %"].map((h) => <th key={h} className="px-3 py-2 whitespace-nowrap">{h}</th>)}
+                  {["Order date", "Orders", "Units", "Order value", "Delivered", "Returned", "In-Progress", "Under Progress", "Delivery %", "Return %"].map((h) => <th key={h} className="px-3 py-2 whitespace-nowrap">{h}</th>)}
                 </tr>
               </thead>
               <tbody>
-                {rows.length === 0 && <tr><td colSpan={9} className="px-3 py-6 text-center text-slate-400">No orders were created in this range.</td></tr>}
+                {rows.length === 0 && <tr><td colSpan={10} className="px-3 py-6 text-center text-slate-400">No orders were created in this range.</td></tr>}
                 {rows.map((r) => (
                   <tr key={r.day} className="border-t border-slate-100">
                     <td className="px-3 py-2 font-semibold whitespace-nowrap">{formatPkDate(r.day)}</td>
@@ -100,7 +101,8 @@ function CohortReport() {
                     <td className="px-3 py-2 whitespace-nowrap">{money(r.value)}</td>
                     <td className="px-3 py-2">{r.delivered.orders} <span className="text-slate-400">({r.delivered.units}u)</span></td>
                     <td className="px-3 py-2">{r.returned.orders} <span className="text-slate-400">({r.returned.units}u)</span></td>
-                    <td className="px-3 py-2">{r.pending.orders} <span className="text-slate-400">({r.pending.units}u)</span></td>
+                    <td className="px-3 py-2">{r.inProgress.orders} <span className="text-slate-400">({r.inProgress.units}u)</span></td>
+                    <td className="px-3 py-2">{r.underProgress.orders} <span className="text-slate-400">({r.underProgress.units}u)</span></td>
                     <td className="px-3 py-2">{pct(r.deliveryRate)}</td>
                     <td className="px-3 py-2">{pct(r.returnRate)}</td>
                   </tr>
@@ -115,7 +117,8 @@ function CohortReport() {
                     <td className="px-3 py-2 whitespace-nowrap">{money(total.value)}</td>
                     <td className="px-3 py-2">{total.delivered.orders} <span className="font-normal text-slate-400">({total.delivered.units}u)</span></td>
                     <td className="px-3 py-2">{total.returned.orders} <span className="font-normal text-slate-400">({total.returned.units}u)</span></td>
-                    <td className="px-3 py-2">{total.pending.orders} <span className="font-normal text-slate-400">({total.pending.units}u)</span></td>
+                    <td className="px-3 py-2">{total.inProgress.orders} <span className="font-normal text-slate-400">({total.inProgress.units}u)</span></td>
+                    <td className="px-3 py-2">{total.underProgress.orders} <span className="font-normal text-slate-400">({total.underProgress.units}u)</span></td>
                     <td className="px-3 py-2">{pct(total.deliveryRate)}</td>
                     <td className="px-3 py-2">{pct(total.returnRate)}</td>
                   </tr>
