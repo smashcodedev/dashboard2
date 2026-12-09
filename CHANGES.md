@@ -320,3 +320,12 @@ The "Stock History" menu item is hidden (`DashboardLayout.jsx`). The page, its r
 **Why:** "Orders received" read like money received, and "Pending" mixed orders still being made with orders with the courier.
 **Before:** Orders received / Delivered / Returned / Pending. **After:** Total orders / Delivered / Returned / In-Progress (with the courier) / Under Progress (being made). Delivered + Returned + In-Progress + Under Progress = Total orders (checked in `audit-tests/fixes/cohort.test.js`). Rates are unchanged. Display only, no stored data changed. An unknown status counts as Under Progress so every order is counted once.
 **Undo:** revert this commit.
+
+---
+
+## Light / dark theme (staging)
+
+**Why:** the app had a dark switch that did nothing useful (no dark styles, always "on").
+**What:** `src/theme/theme.css` holds the colour tokens (CSS variables) for light and dark, and maps the existing Tailwind colours (white, slate and gray backgrounds, text, borders, hover states) to them in dark mode only. It also covers the date pickers, scrollbars and native inputs. `useTheme` (`src/hooks/useTheme.js`) starts from the saved choice, else the computer's setting, and remembers a manual choice. A small script in `index.html` sets the theme before the page paints, so there is no flash. Toggle in the top bar (and the sidebar button). `tailwind.config.js` now uses `darkMode: "class"`, so the old `dark:` badge styles in Inventory follow the toggle. Overview cards use the tokens too. Printing always uses the light colours.
+**Not changed:** colours of badges and status chips, the dark Overview sales table, and light mode itself. Visual only; no data or calculations.
+**Undo:** revert this commit.

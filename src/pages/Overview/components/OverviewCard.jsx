@@ -3,13 +3,13 @@ export const OverviewCard = ({ label, value, color, icon, pluso, plus }) => (
         style={{
             ...cardStyle,
             borderLeft: `6px solid ${color}`,
-            background: `linear-gradient(145deg, #cbd3dd, #ced2da)`,
+            background: `linear-gradient(145deg, rgb(var(--c-s4)), rgb(var(--c-s3)))`,
         }}
     >
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             <div style={{ fontSize: "28px", color }}>{icon}</div>
             <div>
-                <p style={{ fontSize: "14px", color: "#1a1c1e" }}>{label}</p>
+                <p style={{ fontSize: "14px", color: "rgb(var(--c-text))" }}>{label}</p>
                 <h3 style={{ fontSize: "20px", fontWeight: "700", color }}>
                     {value}{" "}
                     {pluso ? (
