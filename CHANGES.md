@@ -320,3 +320,12 @@ The "Stock History" menu item is hidden (`DashboardLayout.jsx`). The page, its r
 **Files:** `pages/Cohort/Cohort.jsx`, `pages/Cohort/utils/cohort.js`, route in `App.jsx`, menu item in `DashboardLayout.jsx`.
 **Tests:** `fixes/cohort.test.js` (9), including 20 orders = 15 + 3 + 2 and the day boundary in Pakistan time. Checked in the running app on the emulator.
 **Undo:** revert this commit (display only, no stored data changes).
+
+---
+
+## Part D (porting): light / dark theme (visual only)
+
+**What:** `darkMode: "class"` and `page` / `surface` colours in `tailwind.config.js`; `src/theme/theme.css` (imported first in `index.css`) holds the colour variables, the dark "graphite" palette and dark overrides of the existing Tailwind classes (no class names rewritten), all inside `@media screen`, so **printing stays black on white** (the print block resets the variables). Dark look: no borders, filled inputs with an accent outline, rounder corners, no heavy shadows, dark date pickers and scrollbars, status chips keep their hue. `hooks/useTheme.js` (saved choice, else the computer's setting; `toggle` remembers it). `index.html` sets the class before the first paint (no light flash). `DashboardLayout` uses the hook, `bg-page`, and has a sun/moon button in the top bar (`data-testid="theme-toggle"`) as well as the sidebar one. Overview card colours and the title use the tokens; the loader is page-coloured with a solid green arc.
+**Note:** the old toggle only set a class that Tailwind did not read (its `dark:` classes followed the computer's setting). Now they follow the toggle.
+**Checked:** in the running app (emulator): dark and light, toggle, reload keeps the choice, Overview, Sales and Cohorts pages. Not checked: a real print preview, phone width.
+**Undo:** revert this commit. `src/theme/theme.css` was generated once from a throw-away script; edit the CSS directly from now on.

@@ -1,0 +1,209 @@
+/* Light / dark theme. Visual only: no data or calculation depends on this file.
+   Colours are RGB channels in variables, so Tailwind's "page" / "surface" colours and the overrides below follow the theme.
+   Dark mode is "graphite". Printing always resets to light (see the print block at the end). */
+
+:root {
+  --c-bg: 248 250 252; --c-surface: 255 255 255; --c-s2: 241 245 249; --c-s3: 226 232 240; --c-s4: 203 213 225;
+  --c-border: 226 232 240; --c-strong: 203 213 225; --c-text: 15 23 42; --c-t2: 51 65 85; --c-t3: 100 116 139;
+  --c-accent: 79 70 229; --c-ring: 99 102 241; --c-accent-bg: 79 70 229;
+}
+html.dark {
+  --c-bg: 12 12 15; --c-surface: 22 22 27; --c-s2: 28 28 34; --c-s3: 36 36 44; --c-s4: 48 48 58;
+  --c-border: 42 42 51; --c-strong: 63 63 76; --c-text: 237 237 242; --c-t2: 196 196 208; --c-t3: 148 148 164;
+  --c-accent: 129 140 248; --c-ring: 129 140 248; --c-accent-bg: 99 102 241;
+  /* the 400 shade of each status colour, so chips keep their hue */
+  --x-blue: 96 165 250; --x-red: 248 113 113; --x-green: 74 222 128; --x-amber: 251 191 36; --x-rose: 251 113 133;
+  --x-emerald: 52 211 153; --x-indigo: 129 140 248; --x-purple: 192 132 252; --x-yellow: 250 204 21;
+}
+
+html { color-scheme: light; }
+html.dark { color-scheme: dark; } /* native scrollbars, inputs and date fields */
+body { background: rgb(var(--c-bg)); color: rgb(var(--c-text)); }
+
+/* ---------- screen only: printing and exports stay black on white ---------- */
+@media screen {
+  html.dark .bg-white,
+  html.dark .bg-slate-300,
+  html.dark .bg-gray-300 { background-color: rgb(var(--c-surface)); }
+  html.dark .hover\:bg-white:hover,
+  html.dark .hover\:bg-slate-300:hover,
+  html.dark .hover\:bg-gray-300:hover { background-color: rgb(var(--c-surface)); }
+  html.dark .bg-slate-50,
+  html.dark .bg-gray-50 { background-color: rgb(var(--c-s2)); }
+  html.dark .hover\:bg-slate-50:hover,
+  html.dark .hover\:bg-gray-50:hover { background-color: rgb(var(--c-s2)); }
+  html.dark .bg-slate-100,
+  html.dark .bg-gray-100 { background-color: rgb(var(--c-s3)); }
+  html.dark .hover\:bg-slate-100:hover,
+  html.dark .hover\:bg-gray-100:hover { background-color: rgb(var(--c-s3)); }
+  html.dark .bg-slate-200,
+  html.dark .bg-gray-200 { background-color: rgb(var(--c-s4)); }
+  html.dark .hover\:bg-slate-200:hover,
+  html.dark .hover\:bg-gray-200:hover { background-color: rgb(var(--c-s4)); }
+  html.dark .bg-slate-900,
+  html.dark .bg-gray-900,
+  html.dark .bg-gray-800,
+  html.dark .bg-slate-700 { background-color: rgb(var(--c-s4)); }
+  html.dark .hover\:bg-slate-900:hover,
+  html.dark .hover\:bg-gray-900:hover,
+  html.dark .hover\:bg-gray-800:hover,
+  html.dark .hover\:bg-slate-700:hover { background-color: rgb(var(--c-s4)); }
+  html.dark .bg-black { background-color: rgb(var(--c-accent-bg)); color: #fff; }
+  html.dark .hover\:bg-black:hover { background-color: rgb(var(--c-accent-bg)); color: #fff; }
+  html.dark .text-black,
+  html.dark .text-slate-900,
+  html.dark .text-gray-900,
+  html.dark .text-slate-800,
+  html.dark .text-gray-800 { color: rgb(var(--c-text)); }
+  html.dark .text-slate-700,
+  html.dark .text-gray-700,
+  html.dark .text-slate-600,
+  html.dark .text-gray-600 { color: rgb(var(--c-t2)); }
+  html.dark .text-slate-500,
+  html.dark .text-gray-500,
+  html.dark .text-slate-400,
+  html.dark .text-gray-400 { color: rgb(var(--c-t3)); }
+  html.dark .border-slate-100,
+  html.dark .border-gray-100,
+  html.dark .border-slate-200,
+  html.dark .border-gray-200 { border-color: rgb(var(--c-border)); }
+  html.dark .border-slate-300,
+  html.dark .border-gray-300,
+  html.dark .border-slate-400,
+  html.dark .border-gray-400 { border-color: rgb(var(--c-strong)); }
+  html.dark .bg-blue-50,
+  html.dark .bg-blue-100,
+  html.dark .bg-blue-200 { background-color: rgb(var(--x-blue) / 0.16); }
+  html.dark .text-blue-600,
+  html.dark .text-blue-700,
+  html.dark .text-blue-800,
+  html.dark .text-blue-900 { color: rgb(var(--x-blue)); }
+  html.dark .border-blue-100,
+  html.dark .border-blue-200,
+  html.dark .border-blue-300 { border-color: rgb(var(--x-blue) / 0.35); }
+  html.dark .bg-red-50,
+  html.dark .bg-red-100,
+  html.dark .bg-red-200 { background-color: rgb(var(--x-red) / 0.16); }
+  html.dark .text-red-600,
+  html.dark .text-red-700,
+  html.dark .text-red-800,
+  html.dark .text-red-900 { color: rgb(var(--x-red)); }
+  html.dark .border-red-100,
+  html.dark .border-red-200,
+  html.dark .border-red-300 { border-color: rgb(var(--x-red) / 0.35); }
+  html.dark .bg-green-50,
+  html.dark .bg-green-100,
+  html.dark .bg-green-200 { background-color: rgb(var(--x-green) / 0.16); }
+  html.dark .text-green-600,
+  html.dark .text-green-700,
+  html.dark .text-green-800,
+  html.dark .text-green-900 { color: rgb(var(--x-green)); }
+  html.dark .border-green-100,
+  html.dark .border-green-200,
+  html.dark .border-green-300 { border-color: rgb(var(--x-green) / 0.35); }
+  html.dark .bg-amber-50,
+  html.dark .bg-amber-100,
+  html.dark .bg-amber-200 { background-color: rgb(var(--x-amber) / 0.16); }
+  html.dark .text-amber-600,
+  html.dark .text-amber-700,
+  html.dark .text-amber-800,
+  html.dark .text-amber-900 { color: rgb(var(--x-amber)); }
+  html.dark .border-amber-100,
+  html.dark .border-amber-200,
+  html.dark .border-amber-300 { border-color: rgb(var(--x-amber) / 0.35); }
+  html.dark .bg-rose-50,
+  html.dark .bg-rose-100,
+  html.dark .bg-rose-200 { background-color: rgb(var(--x-rose) / 0.16); }
+  html.dark .text-rose-600,
+  html.dark .text-rose-700,
+  html.dark .text-rose-800,
+  html.dark .text-rose-900 { color: rgb(var(--x-rose)); }
+  html.dark .border-rose-100,
+  html.dark .border-rose-200,
+  html.dark .border-rose-300 { border-color: rgb(var(--x-rose) / 0.35); }
+  html.dark .bg-emerald-50,
+  html.dark .bg-emerald-100,
+  html.dark .bg-emerald-200 { background-color: rgb(var(--x-emerald) / 0.16); }
+  html.dark .text-emerald-600,
+  html.dark .text-emerald-700,
+  html.dark .text-emerald-800,
+  html.dark .text-emerald-900 { color: rgb(var(--x-emerald)); }
+  html.dark .border-emerald-100,
+  html.dark .border-emerald-200,
+  html.dark .border-emerald-300 { border-color: rgb(var(--x-emerald) / 0.35); }
+  html.dark .bg-indigo-50,
+  html.dark .bg-indigo-100,
+  html.dark .bg-indigo-200 { background-color: rgb(var(--x-indigo) / 0.16); }
+  html.dark .text-indigo-600,
+  html.dark .text-indigo-700,
+  html.dark .text-indigo-800,
+  html.dark .text-indigo-900 { color: rgb(var(--x-indigo)); }
+  html.dark .border-indigo-100,
+  html.dark .border-indigo-200,
+  html.dark .border-indigo-300 { border-color: rgb(var(--x-indigo) / 0.35); }
+  html.dark .bg-purple-50,
+  html.dark .bg-purple-100,
+  html.dark .bg-purple-200 { background-color: rgb(var(--x-purple) / 0.16); }
+  html.dark .text-purple-600,
+  html.dark .text-purple-700,
+  html.dark .text-purple-800,
+  html.dark .text-purple-900 { color: rgb(var(--x-purple)); }
+  html.dark .border-purple-100,
+  html.dark .border-purple-200,
+  html.dark .border-purple-300 { border-color: rgb(var(--x-purple) / 0.35); }
+  html.dark .bg-yellow-50,
+  html.dark .bg-yellow-100,
+  html.dark .bg-yellow-200 { background-color: rgb(var(--x-yellow) / 0.16); }
+  html.dark .text-yellow-600,
+  html.dark .text-yellow-700,
+  html.dark .text-yellow-800,
+  html.dark .text-yellow-900 { color: rgb(var(--x-yellow)); }
+  html.dark .border-yellow-100,
+  html.dark .border-yellow-200,
+  html.dark .border-yellow-300 { border-color: rgb(var(--x-yellow) / 0.35); }
+
+  /* date pickers */
+  html.dark .react-datepicker, html.dark .react-datepicker__month-container { background: rgb(var(--c-surface)); color: rgb(var(--c-text)); }
+  html.dark .react-datepicker__header { background: rgb(var(--c-s3)); }
+  html.dark .react-datepicker__current-month, html.dark .react-datepicker-time__header, html.dark .react-datepicker__day-name, html.dark .react-datepicker__day { color: rgb(var(--c-text)); }
+  html.dark .react-datepicker__day:hover { background: rgb(var(--c-s4)); }
+  html.dark .react-datepicker__day--selected, html.dark .react-datepicker__day--in-range, html.dark .react-datepicker__day--keyboard-selected { background: rgb(var(--c-accent-bg)); color: #fff; }
+  html.dark .react-datepicker__day--in-selecting-range { background: rgb(var(--c-accent-bg) / 0.5); }
+  html.dark .react-datepicker__day--disabled, html.dark .react-datepicker__day--outside-month { color: rgb(var(--c-t3)); }
+  html.dark .react-calendar { background: rgb(var(--c-surface)); color: rgb(var(--c-text)); }
+
+  /* scrollbars */
+  html.dark * { scrollbar-color: rgb(var(--c-strong)) rgb(var(--c-s2)); }
+
+  /* the dark look chosen by the user: no borders at all (round spinners and the avatar keep theirs) */
+  html.dark *:not(.rounded-full):not(.animate-spin) { border-color: transparent; }
+
+  /* inputs: filled, with an accent outline on focus */
+  html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  html.dark select,
+  html.dark textarea { background-color: rgb(var(--c-s3)); color: rgb(var(--c-text)); border-radius: 10px; }
+  html.dark input::placeholder, html.dark textarea::placeholder { color: rgb(var(--c-t3)); }
+  html.dark input:focus, html.dark select:focus, html.dark textarea:focus { outline: 2px solid rgb(var(--c-ring)); outline-offset: 0; }
+  html.dark button { border-radius: 10px; }
+
+  /* rounder corners, no heavy shadows */
+  html.dark .rounded-lg, html.dark .rounded-xl, html.dark .rounded-2xl { border-radius: 16px; }
+  html.dark .shadow, html.dark .shadow-sm, html.dark .shadow-md, html.dark .shadow-lg, html.dark .shadow-xl, html.dark .shadow-2xl, html.dark .shadow-inner { box-shadow: none; }
+}
+
+/* smooth colour changes (zero specificity, only when the user has not asked for less motion) */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :where(div, button, a, input, select, textarea, table, tr, td, th, span, p, h1, h2, h3, aside, header, main, nav, label, li) {
+    transition: background-color 0.25s, color 0.25s, border-color 0.25s, box-shadow 0.25s, opacity 0.25s;
+  }
+}
+
+/* printing: always the light colours, whatever the screen theme */
+@media print {
+  html.dark {
+    --c-bg: 248 250 252; --c-surface: 255 255 255; --c-s2: 241 245 249; --c-s3: 226 232 240; --c-s4: 203 213 225;
+    --c-border: 226 232 240; --c-strong: 203 213 225; --c-text: 15 23 42; --c-t2: 51 65 85; --c-t3: 100 116 139;
+    --c-accent: 79 70 229; --c-ring: 99 102 241; --c-accent-bg: 79 70 229;
+    color-scheme: light;
+  }
+}

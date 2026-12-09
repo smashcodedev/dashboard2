@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
+import appTailwind from "../../tailwind.config.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const req = createRequire(path.join(root, "package.json"));
@@ -33,7 +34,7 @@ export default defineConfig({
   },
   optimizeDeps: { force: true },
   // Tailwind looks for class names relative to the folder the server was started in: give it absolute paths
-  css: { postcss: { plugins: [req("tailwindcss")({ content: [path.join(root, "index.html"), path.join(root, "src/**/*.{js,ts,jsx,tsx}")].map((p) => p.split("\\").join("/")), theme: { extend: {} }, plugins: [] }), req("autoprefixer")()] } },
+  css: { postcss: { plugins: [req("tailwindcss")({ ...appTailwind, content: [path.join(root, "index.html"), path.join(root, "src/**/*.{js,ts,jsx,tsx}")].map((p) => p.split("\\").join("/")) }), req("autoprefixer")()] } },
   define: {
     "import.meta.env.VITE_FIREBASE_API_KEY": JSON.stringify("fake-key"),
     "import.meta.env.VITE_FIREBASE_AUTH_DOMAIN": JSON.stringify("demo-audit.firebaseapp.com"),
