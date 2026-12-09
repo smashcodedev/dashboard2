@@ -2,6 +2,7 @@ import { doc, getDoc, collection, writeBatch } from "firebase/firestore";
 import { db } from "../../firebase/firebase";
 import { buildSaleUpdate } from "./buildSaleUpdate";
 import { saleChangeLines } from "../StockHistory/stockLines";
+import { buildStatusHistoryRow, STATUS_HISTORY_COLLECTION } from "./statusHistory";
 
 /**
  * Save an edit of a sale that CHANGES its money (price, quantity, product, platform, date, fees ...) and
@@ -24,6 +25,10 @@ export const updateSalesRecord = async ({ saleId, COSTING_CONFIG, keepCost = fal
   const batch = writeBatch(db);
   const lines = await saleChangeLines(snap.data(), { ...snap.data(), ...normalizedUpdates }, { saleId, reason: "Sale edited (quantity, product or status)" });
   lines.forEach((l) => batch.set(doc(collection(db, "stockMovements")), l)); // same save as the edit
+  if (normalizedUpdates.orderStatus) {
+    const row = buildStatusHistoryRow({ saleId, sale: snap.data(), newStatus: normalizedUpdates.orderStatus });
+    if (row) batch.set(doc(collection(db, STATUS_HISTORY_COLLECTION)), row);
+  }
   batch.update(saleRef, { ...normalizedUpdates, ...calculated });
   await batch.commit();
 

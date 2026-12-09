@@ -9,6 +9,7 @@ function useUpdateSales() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sales"] });
       queryClient.invalidateQueries({ queryKey: ["marketing"] });
+      queryClient.invalidateQueries({ queryKey: ["orderStatusHistory"] });
     },
   });
 

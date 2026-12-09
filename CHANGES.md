@@ -301,3 +301,13 @@ The "Stock History" menu item is hidden (`DashboardLayout.jsx`). The page, its r
 **Tests:** `audit-tests/fixes/advance.test.js`.
 **Not built (known gaps):** old advances typed as Payments need a reviewed one-time data fix; no "kept or refunded" for returned orders; any payment still marks an order Received even if partial.
 **Undo:** revert this commit; sales that already have an `advance` keep the field, which nothing else reads.
+
+---
+
+## Part B (porting): order status history
+
+**What:** every order status change adds one add-only row in `orderStatusHistory` (order, tracking id, previous and new status, who, server time), saved in the same batch as the sale update, in both update paths (`updateSaleSimple` and `updateSalesRecord`). `fetchStatusHistory` + `useStatusHistory` read it (newest first); the sale-update hooks refresh it.
+**Rules:** `orderStatusHistory`: admins read and create (time must be the server's), nobody updates or deletes (added to `firestore.rules` and the copy in `audit-tests`). **Publish the rules before using the app on real data**, or saving a status will be refused.
+**History starts today:** old changes are not rebuilt; the first view is empty.
+**Tests:** `fixes/statushistory.emu.test.js` (3) and 3 new rules tests. The emulator test scripts now use `audit-tests/run/firebase.test.json` (open rules) because the rules file added earlier made every emulator test fail with "permission denied".
+**Undo:** revert this commit; old rows stay in the database and nothing reads them.

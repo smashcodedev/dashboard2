@@ -123,3 +123,22 @@ describe("Stock History lines", () => {
       await assertFails(addDoc(collection(admin(), "stockMovements"), line({ type })));
   });
 });
+
+describe("Order status history rows (add-only)", () => {
+  const row = (over = {}) => ({ saleId: "s1", orderId: "X", trackingId: "T1", previousStatus: "Packed", newStatus: "In-Progress", updatedBy: "a@x.com", changedAt: serverTimestamp(), ...over });
+  it("an admin can add a row stamped with the server time", async () => { await assertSucceeds(addDoc(collection(admin(), "orderStatusHistory"), row())); });
+  it("a row with a made-up time, or without a new status, is refused", async () => {
+    await assertFails(addDoc(collection(admin(), "orderStatusHistory"), row({ changedAt: Timestamp.fromMillis(1000) })));
+    await assertFails(addDoc(collection(admin(), "orderStatusHistory"), row({ newStatus: 5 })));
+  });
+  it("only admins can add or read; nobody can change or delete a row", async () => {
+    await assertFails(addDoc(collection(staff(), "orderStatusHistory"), row()));
+    await assertFails(addDoc(collection(anon(), "orderStatusHistory"), row()));
+    let id;
+    await env.withSecurityRulesDisabled(async (ctx) => { id = (await addDoc(collection(ctx.firestore(), "orderStatusHistory"), { newStatus: "Delivered" })).id; });
+    await assertSucceeds(getDoc(doc(admin(), "orderStatusHistory", id)));
+    await assertFails(getDoc(doc(staff(), "orderStatusHistory", id)));
+    await assertFails(updateDoc(doc(admin(), "orderStatusHistory", id), { newStatus: "x" }));
+    await assertFails(deleteDoc(doc(admin(), "orderStatusHistory", id)));
+  });
+});
