@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useQueryClient, useIsFetching } from "@tanstack/react-query";
 import { useLiveSync } from "../../hooks/Live/useLiveSync";
+import { useTheme } from "../../hooks/useTheme";
 import { motion, AnimatePresence } from "framer-motion";
 import imgs from "../../../public/logo.png";
 import user from "../../../public/user.jfif";
@@ -24,17 +25,9 @@ const DashboardLayout = () => {
   const queryClient = useQueryClient();
   const fetching = useIsFetching() > 0;
   useLiveSync(true);
-  const [darkMode, setDarkMode] = useState(true);
+  const { dark: darkMode, toggle: toggleTheme } = useTheme();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
-
-  useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-  }, [darkMode]);
 
   // Close mobile menu when route changes
   useEffect(() => {
@@ -52,6 +45,7 @@ const DashboardLayout = () => {
       icon: <MonitorPauseIcon size={18} />,
     },
     { name: "Damags", path: "/damag", icon: <BoomBox size={18} /> },
+    { name: "Order Cohorts", path: "/cohort", icon: <LayoutDashboard size={18} /> },
     { name: "Orders From Website", path: "/websiteOrders", icon: <Car size={18} /> },
     // { name: "Upload", path: "/upload", icon: <Settings size={18} /> },
     // { name: 'Costing', path: '/costing', icon: <Grape size={18} /> },
@@ -63,7 +57,7 @@ const DashboardLayout = () => {
     menuItems.find((item) => item.path === location.pathname) || menuItems[0];
 
   return (
-    <div className="min-h-screen flex bg-[#f8fafc]  text-slate-900 dark:text-slate-100 transition-colors duration-300 font-sans">
+    <div className="min-h-screen flex bg-page text-slate-900 transition-colors duration-300 font-sans">
       {/* MOBILE OVERLAY */}
       <AnimatePresence>
         {isMobileMenuOpen && (
@@ -135,7 +129,7 @@ const DashboardLayout = () => {
           {/* Bottom buttons */}
           <div className="pt-6 border-t border-slate-200 space-y-2">
             <button
-              onClick={() => setDarkMode(!darkMode)}
+              onClick={toggleTheme}
               className="flex items-center gap-3 w-full px-4 py-3 text-slate-600 hover:bg-slate-50 rounded-xl transition-all"
             >
               {darkMode ? <Sun size={18} /> : <Moon size={18} />}
@@ -155,7 +149,7 @@ const DashboardLayout = () => {
       {/* MAIN CONTENT AREA */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
         {/* HEADER */}
-        <header className="h-20 flex items-center justify-between px-4 lg:px-10 bg-[#f8fafc]/80  backdrop-blur-md sticky top-0 z-30 border-b border-transparent">
+        <header className="h-20 flex items-center justify-between px-4 lg:px-10 bg-page/80  backdrop-blur-md sticky top-0 z-30 border-b border-transparent">
           <div className="flex items-center gap-4">
             <button
               onClick={() => setIsMobileMenuOpen(true)}
@@ -174,6 +168,9 @@ const DashboardLayout = () => {
           </div>
 
           <div className="flex items-center gap-3 lg:gap-6">
+            <button onClick={toggleTheme} title={darkMode ? "Switch to light mode" : "Switch to dark mode"} aria-label="Toggle light or dark mode" data-testid="theme-toggle" className="flex items-center justify-center w-10 h-10 rounded-lg bg-white border text-slate-600 hover:bg-slate-100">
+              {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
             <button onClick={() => queryClient.invalidateQueries()} title="Reload the latest data" data-testid="refresh-button" className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white border text-sm font-semibold text-slate-600 hover:bg-slate-100">
               <RefreshCw size={16} className={fetching ? "animate-spin" : ""} /> Refresh
             </button>

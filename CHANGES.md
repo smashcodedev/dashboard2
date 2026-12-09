@@ -290,3 +290,52 @@ The Inventory boxes look as before: name and status (EMPTY at 1 or less, LOW STO
 ## Stock History is not shown in the menu
 
 The "Stock History" menu item is hidden (`DashboardLayout.jsx`). The page, its route `/stock-history` and the lines the app writes are unchanged; open it by typing `/stock-history` in the address bar. To show it again, restore the one menu line.
+
+---
+
+## Advance money: shown on Overview, warned about on Payments (staging)
+
+**Why:** a customer's advance (e.g. Rs 500 of a Rs 1,200 order) was kept on the sale and lowered "To Receive", but appeared nowhere as money in hand, and if it was also typed as a Payment it was counted twice (Received 1,200 for a 700 balance, Pending -500).
+
+**What changed (display and warning only, no stored data, no profit change):**
+- Overview money flow: two new cards, "Advance Received (delivered orders)" and "Advance Held (orders not delivered yet)". Source: `advance` on each sale in the chosen range (`useOverviewCalculations.js`, `PaymentsCards.jsx`). To Receive, Received, Pending and profit are unchanged.
+- Add Payment and Edit Payment: a note that advances go on the order, and an amber warning when the amount is more than the chosen orders still have to receive (`PaymentAdvanceNote.jsx`, `utils/advanceCheck.js`). It warns only; saving is still allowed.
+
+**Before:** Rs 1,200 order, Rs 500 advance, delivered, courier pays 700 -> Overview showed Received 700 and the 500 was nowhere. **After:** the same, plus Advance Received 500.
+
+**Test:** `audit-tests/fixes/advance.test.js`. **Undo:** revert this commit.
+
+---
+
+## Payments: "Advance orders (balance not received)" tab (staging)
+
+**Why:** to see at a glance every order where the customer paid an advance and the rest is still owed.
+**What:** new tab on the Payments page listing sales with `advance > 0` and `paymentStatus` not "Received": date, order ID, customer, order status, total, advance, still to receive, plus totals on top (`components/AdvancePending.jsx`). Read-only, no data changed.
+**Undo:** revert this commit.
+
+---
+
+## Order Cohorts: clearer words, In-Progress and Under Progress split (staging)
+
+**Why:** "Orders received" read like money received, and "Pending" mixed orders still being made with orders with the courier.
+**Before:** Orders received / Delivered / Returned / Pending. **After:** Total orders / Delivered / Returned / In-Progress (with the courier) / Under Progress (being made). Delivered + Returned + In-Progress + Under Progress = Total orders (checked in `audit-tests/fixes/cohort.test.js`). Rates are unchanged. Display only, no stored data changed. An unknown status counts as Under Progress so every order is counted once.
+**Undo:** revert this commit.
+
+---
+
+## Light / dark theme (staging)
+
+**Why:** the app had a dark switch that did nothing useful (no dark styles, always "on").
+**What:** `src/theme/theme.css` holds the colour tokens (CSS variables) for light and dark, and maps the existing Tailwind colours (white, slate and gray backgrounds, text, borders, hover states) to them in dark mode only. It also covers the date pickers, scrollbars and native inputs. `useTheme` (`src/hooks/useTheme.js`) starts from the saved choice, else the computer's setting, and remembers a manual choice. A small script in `index.html` sets the theme before the page paints, so there is no flash. Toggle in the top bar (and the sidebar button). `tailwind.config.js` now uses `darkMode: "class"`, so the old `dark:` badge styles in Inventory follow the toggle. Overview cards use the tokens too. Printing always uses the light colours.
+**Not changed:** colours of badges and status chips, the dark Overview sales table, and light mode itself. Visual only; no data or calculations.
+**Undo:** revert this commit.
+
+**Dark mode follow-up (staging):** fixed the Overview heading (was hard-coded black), the grey stat/finance panels (now normal dark surfaces with softer borders), selected filter buttons (black on dark was invisible, now the blue accent), dark chips/headers and heavy dark borders, and status chips (green/amber/blue/red/rose/emerald/indigo/purple/yellow pastel fills become soft translucent fills with light text, hues unchanged). All dark rules are screen-only, so printing stays black on white.
+
+**Dark mode palette and loader (staging):** replaced the navy dark palette with a graphite one (near-black, faint cool tint, indigo accent), by changing only the dark tokens in `src/theme/theme.css`. The full-page loader (`components/Loader.jsx`) now uses the page colour and a solid green spinner (it was a faint ring in dark mode).
+
+**Dark mode borders (staging):** the 4px boxes (Overview stat and finance panels) and the 4px column dividers become thin 1px soft lines in dark mode only; round spinners and the avatar are untouched. Light mode unchanged.
+
+**Dark mode borders, second pass (staging):** the 4px Overview boxes lose their border and get 16px rounded corners in dark mode; the column dividers inside them are removed. Table lines inside stay as thin soft lines. Light mode unchanged.
+
+**Dark mode, borderless and smooth (staging):** all borders are hidden in dark mode (buttons, inputs, tables, cards, popups); edges now come from the surface shades. Inputs and selects get a slightly lighter fill and an indigo focus outline, corners are rounder (10px controls, 16px cards), and heavy shadows are removed. Colours now fade smoothly (0.25s) on theme switch, hover and focus in both themes (not when the computer asks for reduced motion). Spinners and the avatar keep their rings. Light mode keeps its borders.

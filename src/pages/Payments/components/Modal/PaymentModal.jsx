@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { DynamicForm } from "../../../../components/form/DynamicForm";
 import { paymentsFields } from "../AddPayments";
+import PaymentAdvanceNote from "./../PaymentAdvanceNote";
+import { checkPaymentAgainstOrders } from "../../utils/advanceCheck";
 
 const PaymentsModal = ({
   isOpen,
@@ -75,6 +77,7 @@ const PaymentsModal = ({
   const watchedOrderIds = watch("orderIds") || [];
 
   const selectedOrderIds = useMemo(() => watchedOrderIds, [watchedOrderIds]);
+  const amountCheck = checkPaymentAgainstOrders({ amount: watch("amount"), selectedOrderIds, sales: Sales });
 
   const handleCheck = useCallback(
     (orderId) => {
@@ -153,6 +156,7 @@ const PaymentsModal = ({
             {editData ? "Update Payment" : "Add Payment"}
           </button>
         </div>
+        <PaymentAdvanceNote check={amountCheck} />
       </form>
     </div>
   );

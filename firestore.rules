@@ -60,6 +60,16 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Order status history: admins can ADD a row; nobody can change or delete a row
+    match /orderStatusHistory/{rowId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.changedAt == request.time
+        && request.resource.data.newStatus is string
+        && request.resource.data.previousStatus is string;
+      allow update, delete: if false;
+    }
+
     // Everything else the dashboard uses: admins only
     match /{collectionName}/{docId} {
       allow read, write: if isAdmin()

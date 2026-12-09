@@ -14,6 +14,7 @@ import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import useDelPayments from "../../hooks/Payments/useDelPayments";
 import { DeleteConfirmModal } from "../sales/components/DeleteConfirm";
+import AdvancePending from "./components/AdvancePending";
 
 export default function Payments() {
   const { Payments: paymentsData, isLoading } = usePayments();
@@ -29,6 +30,7 @@ export default function Payments() {
   const [editingEntry, setEditingEntry] = useState(null);
   const [showToast, setShowToast] = useState(false);
   const [expandedRows, setExpandedRows] = useState({});
+  const [tab, setTab] = useState("payments");
 
 
   const isInitialLoading = isLoading || isSaling;
@@ -371,7 +373,21 @@ export default function Payments() {
 
   return (
     <div className="max-w-6xl mx-auto p-8 min-h-screen text-white">
-      <div className="mb-4 flex justify-between items-center">
+      <div className="mb-4 flex gap-2">
+        {[["payments", "Payments"], ["advance", "Advance orders (balance not received)"]].map(([id, label]) => (
+          <button
+            key={id}
+            onClick={() => setTab(id)}
+            className={`px-4 py-2 rounded-xl text-sm font-bold ${tab === id ? "bg-blue-500 text-white" : "bg-slate-200 text-slate-700"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "advance" && <AdvancePending Sales={Sales} />}
+
+      <div className={`mb-4 flex justify-between items-center ${tab === "advance" ? "hidden" : ""}`}>
         <Link to="/addPayments">
           <button className="bg-blue-400 px-4 py-2 rounded-xl text-white font-bold">
             Add Payment
@@ -393,7 +409,7 @@ export default function Payments() {
         )}
       </AnimatePresence>
 
-      {(isLoading || isSaling || isUpdating || isDeleting) &&
+      {tab === "advance" ? null : (isLoading || isSaling || isUpdating || isDeleting) &&
         entriesWithReceivable.length === 0 ? (
         <div className="w-full h-80 flex flex-col items-center justify-center">
           <Loader2 className="w-8 h-8 text-blue-600 animate-spin mb-3" />
