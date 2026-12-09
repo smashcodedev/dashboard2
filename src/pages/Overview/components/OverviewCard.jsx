@@ -31,7 +31,7 @@ const pageStyle = {
     minHeight: "100vh",
     fontFamily: "'Inter', sans-serif",
 };
-const titleStyle = { color: "#000", fontSize: "32px", marginBottom: "24px" };
+const titleStyle = { color: "rgb(var(--c-text))", fontSize: "32px", marginBottom: "24px" };
 const metricsGrid = {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
