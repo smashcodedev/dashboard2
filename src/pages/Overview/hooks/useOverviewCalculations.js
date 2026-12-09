@@ -34,8 +34,17 @@ export default function useOverviewCalculations(startDate, endDate, dateFilter, 
 
             const pendingAmount = totalToReceive - totalReceived;
 
+            // Advance money customers already paid us (kept on the sale, not in Payments). To Receive above is already lowered by it.
+            // advanceDelivered: orders that reached the customer, the same orders To Receive is built from.
+            // advanceOpen: everything else (in production, with the courier, returned): cash in hand for orders not delivered yet.
+            const isDelivered = (s) => s?.orderStatus === "Delivered" || s?.orderStatus === "Reattempt-Delivered";
+            const advanceDelivered = filteredSales.reduce((sum, s) => (isDelivered(s) ? sum + (Number(s?.advance) || 0) : sum), 0);
+            const advanceOpen = filteredSales.reduce((sum, s) => (!isDelivered(s) ? sum + (Number(s?.advance) || 0) : sum), 0);
+
             const platforms = ["Website", "Daraz", "whatsapp", "self"];
             const summary = {
+                advanceDelivered: 0,
+                advanceOpen: 0,
                 totalSalesUnfiltered: 0,
                 totalUnitsUnfiltered: 0,
                 totalSalesDates: 0,
@@ -57,6 +66,9 @@ export default function useOverviewCalculations(startDate, endDate, dateFilter, 
                 damagBrokenReturn: {}
             };
 
+
+            summary.advanceDelivered = advanceDelivered;
+            summary.advanceOpen = advanceOpen;
 
             summary.totalSales = filteredSales.reduce(
                 (sum, s) => sum + (s.totalAmount || 0),

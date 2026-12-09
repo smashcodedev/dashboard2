@@ -290,3 +290,17 @@ The Inventory boxes look as before: name and status (EMPTY at 1 or less, LOW STO
 ## Stock History is not shown in the menu
 
 The "Stock History" menu item is hidden (`DashboardLayout.jsx`). The page, its route `/stock-history` and the lines the app writes are unchanged; open it by typing `/stock-history` in the address bar. To show it again, restore the one menu line.
+
+---
+
+## Advance money: shown on Overview, warned about on Payments (staging)
+
+**Why:** a customer's advance (e.g. Rs 500 of a Rs 1,200 order) was kept on the sale and lowered "To Receive", but appeared nowhere as money in hand, and if it was also typed as a Payment it was counted twice (Received 1,200 for a 700 balance, Pending -500).
+
+**What changed (display and warning only, no stored data, no profit change):**
+- Overview money flow: two new cards, "Advance Received (delivered orders)" and "Advance Held (orders not delivered yet)". Source: `advance` on each sale in the chosen range (`useOverviewCalculations.js`, `PaymentsCards.jsx`). To Receive, Received, Pending and profit are unchanged.
+- Add Payment and Edit Payment: a note that advances go on the order, and an amber warning when the amount is more than the chosen orders still have to receive (`PaymentAdvanceNote.jsx`, `utils/advanceCheck.js`). It warns only; saving is still allowed.
+
+**Before:** Rs 1,200 order, Rs 500 advance, delivered, courier pays 700 -> Overview showed Received 700 and the 500 was nowhere. **After:** the same, plus Advance Received 500.
+
+**Test:** `audit-tests/fixes/advance.test.js`. **Undo:** revert this commit.
