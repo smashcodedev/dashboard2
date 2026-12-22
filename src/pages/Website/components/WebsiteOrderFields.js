@@ -74,7 +74,7 @@ const websiteFields = [
         name: "saleman",
         label: "Sales Man",
         type: "select",
-        options: ["Sundus", "Usama", "Taha", "Amir", "Ahmad"],
+        options: ["Sundus", "Usama", "Taha", "Amir", "Ahmad", "Khaqan", "Ali"],
         required: true,
       },
       {
