@@ -1,7 +1,7 @@
 const PAYMENT_STATUS = ["Received", "Pending"];
 const PLATFORMS = ["daraz", "website", "whatsapp", "self"];
 const PRODUCTS = ["Simple Mug", "Magic Mug", "Window Mug"];
-const SALESMANS = ["Mahir", "Usama"];
+const SALESMANS = ["Mahir", "Usama", "Khaqan", "Ali", "Taha"];
 const ORDER_STATUS = [
     "order-confirm",
     "design-done",

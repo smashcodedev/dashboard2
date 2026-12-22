@@ -98,7 +98,7 @@ const salesFields = [
    name: "saleman",
         label: "Sales Man",
          type: "select",
-         options: ["Usama", "Mahir"],
+         options: ["Usama", "Mahir", "Khaqan", "Ali", "Taha"],
          required: true,
        },
     ],
