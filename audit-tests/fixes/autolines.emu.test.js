@@ -8,9 +8,9 @@ import { addInventory } from "../../src/api/Inventory/addInventory.js";
 import { updateInventory } from "../../src/api/Inventory/updateInventory.js";
 import { deleteInventoryItem } from "../../src/api/Inventory/deleteInventory.js";
 
-const wipe = () => fetch("http://127.0.0.1:8080/emulator/v1/projects/demo-audit/databases/(default)/documents", { method: "DELETE" });
+const wipe = () => fetch(`http://127.0.0.1:${process.env.FS_PORT || 8080}/emulator/v1/projects/demo-audit/databases/(default)/documents`, { method: "DELETE" });
 beforeAll(() => {
-  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+  connectFirestoreEmulator(db, "127.0.0.1", Number(process.env.FS_PORT || 8080));
 });
 const lines = async () => (await getDocs(collection(db, "stockMovements"))).docs.map((d) => d.data()).sort((a, b) => a.product.localeCompare(b.product));
 const by = (ls) => Object.fromEntries(ls.map((l) => [l.product, l]));

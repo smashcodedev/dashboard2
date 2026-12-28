@@ -1,7 +1,7 @@
 import { formatPkDate } from "../../utils/pkTime";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { CheckCircle2, Loader2, Pencil, Trash2 } from "lucide-react";
-import { doc, getDoc, updateDoc } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { db } from "../../firebase/firebase";
 
 import { usePayments } from "../../hooks/Payments/usePayments";
@@ -136,8 +136,6 @@ export default function Payments() {
       sale => sale.status === "received" && !paidSaleIds.has(sale.id)
     );
 
-    console.log("unpaidReceivedSales");
-    console.log(unpaidReceivedSales);
 
 
   }, [paymentsData]);
@@ -210,13 +208,6 @@ export default function Payments() {
           amount: Number(data.amount),
         };
         setEntries((prev) => [newPayment, ...prev]);
-
-        if (newPayment.orderIds?.length > 0) {
-          newPayment.orderIds.forEach(async (id) => {
-            const saleRef = doc(db, "sales", id);
-            await updateDoc(saleRef, { paymentStatus: "Received" });
-          });
-        }
       }
 
       closeModal();

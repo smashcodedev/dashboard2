@@ -1,0 +1,14 @@
+{
+  "indexes": [
+    { "collectionGroup": "trace", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "uid", "order": "ASCENDING" }, { "fieldPath": "at", "order": "DESCENDING" } ] },
+    { "collectionGroup": "trace", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "tab", "order": "ASCENDING" }, { "fieldPath": "at", "order": "DESCENDING" } ] },
+    { "collectionGroup": "trace", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "subTab", "order": "ASCENDING" }, { "fieldPath": "at", "order": "DESCENDING" } ] },
+    { "collectionGroup": "trace", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "action", "order": "ASCENDING" }, { "fieldPath": "at", "order": "DESCENDING" } ] },
+    { "collectionGroup": "trace", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "keywords", "arrayConfig": "CONTAINS" }, { "fieldPath": "at", "order": "DESCENDING" } ] }
+  ],
+  "fieldOverrides": [
+    { "collectionGroup": "trace", "fieldPath": "changes", "indexes": [] },
+    { "collectionGroup": "trace", "fieldPath": "effect", "indexes": [] },
+    { "collectionGroup": "trace", "fieldPath": "records", "indexes": [] }
+  ]
+}

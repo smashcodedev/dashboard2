@@ -17,7 +17,7 @@ import useOverviewCalculations from "../../src/pages/Overview/hooks/useOverviewC
 import Marketing from "../../src/pages/Marketing/Marketing.jsx";
 
 const P = (s) => new Date(s + "+05:00");
-const wipe = () => fetch("http://127.0.0.1:8080/emulator/v1/projects/demo-audit/databases/(default)/documents", { method: "DELETE" });
+const wipe = () => fetch(`http://127.0.0.1:${process.env.FS_PORT || 8080}/emulator/v1/projects/demo-audit/databases/(default)/documents`, { method: "DELETE" });
 const ids = {};
 
 async function overviewAd(from, to) {
@@ -33,7 +33,7 @@ async function overviewAd(from, to) {
 const NOV = [new Date(2026, 10, 1), new Date(2026, 10, 30)], DEC = [new Date(2026, 11, 1), new Date(2026, 11, 31)];
 
 beforeAll(async () => {
-  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+  connectFirestoreEmulator(db, "127.0.0.1", Number(process.env.FS_PORT || 8080));
   vi.spyOn(console, "log").mockImplementation(() => {});
   await wipe();
   ids.a = (await addMarketing({ date: P("2026-11-30T23:30:00"), expenseType: "Meta Ad", adId: "AD-0", amount: 1000 })).id;

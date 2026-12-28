@@ -7,8 +7,8 @@ import { connectFirestoreEmulator, Timestamp, collection, addDoc, doc, deleteDoc
 import { db } from "../../src/firebase/firebase.js";
 import { useLiveSync } from "../../src/hooks/Live/useLiveSync.js";
 
-const wipe = () => fetch("http://127.0.0.1:8080/emulator/v1/projects/demo-audit/databases/(default)/documents", { method: "DELETE" });
-beforeAll(() => connectFirestoreEmulator(db, "127.0.0.1", 8080));
+const wipe = () => fetch(`http://127.0.0.1:${process.env.FS_PORT || 8080}/emulator/v1/projects/demo-audit/databases/(default)/documents`, { method: "DELETE" });
+beforeAll(() => connectFirestoreEmulator(db, "127.0.0.1", Number(process.env.FS_PORT || 8080)));
 
 describe("live sync", () => {
   it("a new purchase and a new sale appear in the query cache without reloading; a delete disappears; unmount stops it", async () => {

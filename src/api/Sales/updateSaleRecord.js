@@ -1,5 +1,6 @@
 // api/Sales/updateSaleSimple.js
-import { doc, getDoc, writeBatch, collection } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
+import { tracedWrite } from "../trace/tracedWrite";
 import { db } from "../../firebase/firebase";
 import { saleChangeLines } from "../StockHistory/stockLines";
 import { STATUS_HISTORY_COLLECTION, buildStatusHistoryRow } from "./statusHistory";
@@ -18,20 +19,26 @@ export const updateSaleSimple = async ({ saleId, ...updates }) => {
   });
 
   const touchesStock = STOCK_FIELDS.some((f) => f in validUpdates);
-  const batch = writeBatch(db);
+  const extra = [];
   if (touchesStock) {
     const snap = await getDoc(saleRef);
     if (snap.exists()) {
       const oldSale = snap.data();
       const lines = await saleChangeLines(oldSale, { ...oldSale, ...validUpdates }, { saleId });
-      lines.forEach((l) => batch.set(doc(collection(db, "stockMovements")), l)); // same save as the change: both or neither
+      lines.forEach((data) => extra.push({ collection: "stockMovements", data })); // same save as the change: both or neither
       // a real status change also adds one Status History row (never edited or deleted); the status field itself still updates as before
       const historyRow = buildStatusHistoryRow({ saleId, sale: oldSale, newStatus: validUpdates.orderStatus });
-      if (historyRow) batch.set(doc(collection(db, STATUS_HISTORY_COLLECTION)), historyRow);
+      if (historyRow) extra.push({ collection: STATUS_HISTORY_COLLECTION, data: historyRow });
     }
   }
-  batch.update(saleRef, validUpdates);
-  await batch.commit();
+  await tracedWrite({
+    tab: "Sales",
+    action: "edit",
+    collection: "sales",
+    id: saleId,
+    data: validUpdates,
+    extra: () => extra,
+  });
 
   return { id: saleId, ...validUpdates };
 };

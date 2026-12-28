@@ -12,7 +12,6 @@ export const fetchSaleById = async (id) => {
         id: docSnap.id,
       };
     } else {
-      console.log("No such sale found!");
       return null;
     }
   } catch (error) {

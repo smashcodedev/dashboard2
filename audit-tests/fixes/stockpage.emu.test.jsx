@@ -8,8 +8,8 @@ import { connectFirestoreEmulator, Timestamp, collection, addDoc } from "firebas
 import { db } from "../../src/firebase/firebase.js";
 import Inventory from "../../src/pages/Inventory/Inventory.jsx";
 
-const wipe = () => fetch("http://127.0.0.1:8080/emulator/v1/projects/demo-audit/databases/(default)/documents", { method: "DELETE" });
-beforeAll(() => { connectFirestoreEmulator(db, "127.0.0.1", 8080); vi.spyOn(console, "log").mockImplementation(() => {}); });
+const wipe = () => fetch(`http://127.0.0.1:${process.env.FS_PORT || 8080}/emulator/v1/projects/demo-audit/databases/(default)/documents`, { method: "DELETE" });
+beforeAll(() => { connectFirestoreEmulator(db, "127.0.0.1", Number(process.env.FS_PORT || 8080)); vi.spyOn(console, "log").mockImplementation(() => {}); });
 beforeEach(cleanup);
 
 const buy = (itemName, u, cost = 100) => addDoc(collection(db, "inventory"), { itemName, unitsPurchased: u, unitCost: cost, totalCost: u * cost, date: Timestamp.now(), createdAt: Timestamp.now() });

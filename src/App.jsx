@@ -37,6 +37,10 @@ const Overview = lazy(() => import("./pages/Overview/Overview"));
 const FirestoreJsonUploader = lazy(() => import("./pages/Uplaod/Upload"));
 const ProtectedRoute = lazy(() => import("./pages/Auth/ProtectedRoute"));
 const LoginPage = lazy(() => import("./pages/Auth/Login"));
+const SignUp = lazy(() => import("./pages/Auth/SignUp"));
+const ApproveUsers = lazy(() => import("./pages/Users/ApproveUsers"));
+const MakeSuperAdmin = lazy(() => import("./pages/Users/MakeSuperAdmin"));
+const TraceUser = lazy(() => import("./pages/Trace/TraceUser"));
 const AdminRoute = lazy(() => import("./pages/Auth/AdminRoute"));
 const SubInventory = lazy(() => import("./pages/Inventory/SubInventory"));
 const Damag = lazy(() => import("./pages/Damag/index"));
@@ -88,8 +92,12 @@ function App() {
             <Route path="websiteOrders" element={<WebsiteOrder />} />
             <Route path="playground" element={<PlayGround />} />
             <Route path="underground" element={<UnderGround />} />
+            <Route path="approve-users" element={<ApproveUsers />} />
+            <Route path="make-super-admin" element={<MakeSuperAdmin />} />
+            <Route path="trace-user" element={<TraceUser />} />
           </Route>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignUp />} />
         </Routes>
       </Suspense>
       <Toaster />

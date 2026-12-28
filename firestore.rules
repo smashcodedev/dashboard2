@@ -1,35 +1,56 @@
 rules_version = '2';
 
-// DRAFT, tested on the emulator (audit-tests/fixes/rules.emu.test.js). NOT published yet.
-// Replaces the open "test mode" rules, which expire on 30 Dec 2026 and let anyone with the app's public
-// Firebase settings read, change and delete ALL data.
+// Dashboard rules, tested on the emulator: audit-tests, npm run test:rules
+// Roles live in users/{uid}.role; these rules look the role up on every request.
 //
-// Who can do what:
-//  - dashboard collections: only signed-in users whose profile (users/<their id>) says role = "admin"
-//  - users: a signed-in user can read their own profile; nobody can change profiles from the app
-//  - ordersFromWebsite: the public website can CREATE an order (it must have a list of products);
-//    only admins can read, change or delete orders
-//  - stockMovements (Stock History): admins can ADD a line; nobody can change or delete a line
+//  - dashboard data: admins and super admins only, and every change is saved together with its line in "trace"
+//  - ordersFromWebsite: the public website can also CREATE an order (no sign-in, no trace line)
+//  - stockMovements, orderStatusHistory, trace: add-only
+//  - secrets/superAdmin (field "password"): typed in the Firebase console, never readable from the app
+//  - anything not listed is closed
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function signedIn() {
-      return request.auth != null;
+    // ---------- Who is asking ----------
+    function signedIn() { return request.auth != null; }
+    // To add a role: list it here and in src/utils/roles.js, then decide below what it may do.
+    function knownRoles() { return ['super-admin', 'admin', 'visitor']; }
+    function myRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+    function isAdmin() { return signedIn() && myRole() in ['admin', 'super-admin']; }
+    function isSuperAdmin() { return signedIn() && myRole() == 'super-admin'; }
+
+    // ---------- Linking a change to its log line ----------
+    // True only when trace/{id} is written in this same save, by this same user.
+    function hasNewLine(id) {
+      let line = getAfter(/databases/$(database)/documents/trace/$(id)).data;
+      return line.at == request.time && line.uid == request.auth.uid;
+    }
+    function changeIsLogged() {
+      return request.resource.data.lastTraceId is string
+        && hasNewLine(request.resource.data.lastTraceId);
+    }
+    // The fixed id of a delete line. It includes the record's last line, so the same id can be deleted again later.
+    function deleteLineId(col, id, data) {
+      return 'lastTraceId' in data
+        ? 'del_' + col + '_' + id + '_' + data.lastTraceId
+        : 'del_' + col + '_' + id;
+    }
+    function businessCollections() {
+      return ['sales', 'payments', 'marketing', 'damag', 'inventory', 'assests',
+              'things', 'costing', 'ordersFromWebsite'];
     }
 
-    function isAdmin() {
-      return signedIn()
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    // ---------- Business data ----------
+    match /{col}/{id} {
+      allow read: if col in businessCollections() && isAdmin();
+      allow create, update: if col in businessCollections() && isAdmin() && changeIsLogged();
+      allow delete: if col in businessCollections() && isAdmin()
+        && hasNewLine(deleteLineId(col, id, resource.data));
     }
 
-    // Profiles: read your own (the app reads it after login to check the role). No writes from the app.
-    match /users/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
-      allow write: if false;
-    }
-
-    // Website orders
+    // ---------- Website orders: the public website may create them ----------
     function validWebsiteOrder() {
       return request.resource.data.products is list
         && request.resource.data.products.size() > 0
@@ -37,10 +58,9 @@ service cloud.firestore {
     }
     match /ordersFromWebsite/{orderId} {
       allow create: if validWebsiteOrder();
-      allow read, update, delete: if isAdmin();
     }
 
-    // Stock History: add-only, with the rules for a trustworthy line
+    // ---------- Stock History: add-only ----------
     function validMovement() {
       let d = request.resource.data;
       return d.userId == request.auth.uid
@@ -56,24 +76,140 @@ service cloud.firestore {
     }
     match /stockMovements/{lineId} {
       allow read: if isAdmin();
-      allow create: if isAdmin() && validMovement();
+      allow create: if isAdmin() && validMovement() && changeIsLogged();
       allow update, delete: if false;
     }
 
-    // Order status history: admins can ADD a row; nobody can change or delete a row
+    // ---------- Order status history: add-only ----------
     match /orderStatusHistory/{rowId} {
       allow read: if isAdmin();
       allow create: if isAdmin()
+        && changeIsLogged()
         && request.resource.data.changedAt == request.time
         && request.resource.data.newStatus is string
         && request.resource.data.previousStatus is string;
       allow update, delete: if false;
     }
 
-    // Everything else the dashboard uses: admins only
-    match /{collectionName}/{docId} {
-      allow read, write: if isAdmin()
-        && collectionName in ['sales', 'inventory', 'things', 'assests', 'marketing', 'payments', 'damag', 'costing'];
+    // ---------- Users ----------
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow read: if isAdmin();
+
+      // Sign-up: only your own document, only as "visitor"
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(
+             ['uid', 'email', 'name', 'role', 'createdAt', 'approvedBy', 'approvedAt', 'lastTraceId'])
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.role == 'visitor'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.approvedBy == null
+        && request.resource.data.approvedAt == null
+        && request.resource.data.lastTraceId == 'signup_' + uid
+        && hasNewLine('signup_' + uid);
+
+      // Role change, by an admin:
+      //  - to super-admin: only an admin, yourself included, and only with the password
+      //  - any other role: never on yourself, so whoever removes an admin is still an
+      //    admin afterwards. Only a super admin can change another super admin.
+      function allowedRoleChange() {
+        return request.resource.data.role == 'super-admin'
+          ? resource.data.role == 'admin'
+            && getAfter(/databases/$(database)/documents/superProofs/$(uid)).data.at == request.time
+          : request.auth.uid != uid
+            && (resource.data.role != 'super-admin' || isSuperAdmin());
+      }
+      allow update: if isAdmin()
+        && allowedRoleChange()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['role', 'approvedBy', 'approvedAt', 'lastTraceId'])
+        && request.resource.data.role in knownRoles()
+        && request.resource.data.approvedBy == request.auth.uid
+        && request.resource.data.approvedAt == request.time
+        && changeIsLogged();
+
+      allow delete: if false;
     }
+
+    // ---------- Super admin password ----------
+    // The password is in secrets/superAdmin (field "password"), typed in the Firebase
+    // console. Nobody can read it from the app: it has no rule, so it is denied.
+    // The page saves sha256(password:uid) here in the same save as the role change.
+    // It can't be read back, and an old one does not work again.
+    match /superProofs/{uid} {
+      function password() {
+        return get(/databases/$(database)/documents/secrets/superAdmin).data.password;
+      }
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['proof', 'at', 'lastTraceId'])
+        && request.resource.data.at == request.time
+        && password().size() >= 8
+        && request.resource.data.proof == hashing.sha256(password() + ':' + uid).toHexString().lower();
+      allow read, delete: if false;
+    }
+
+    // ---------- Trace: add-only, for everyone including admins ----------
+    match /trace/{lineId} {
+      function line() { return request.resource.data; }
+      function record() {
+        return /databases/$(database)/documents/$(line().collection)/$(line().recordId);
+      }
+      function validLine() {
+        return line().keys().hasOnly(
+                 ['at', 'uid', 'email', 'tab', 'subTab', 'action', 'collection', 'recordId',
+                  'label', 'changes', 'effect', 'keywords', 'count', 'records'])
+          && line().at == request.time
+          && line().uid == request.auth.uid
+          && line().email == request.auth.token.email
+          && line().tab is string && line().tab.size() <= 40
+          && line().label is string && line().label.size() <= 500;
+      }
+      function tracedCollection() {
+        return line().collection in businessCollections()
+          || line().collection == 'stockMovements' || line().collection == 'users';
+      }
+      // The line must describe a record that really changed in this same save
+      function matchesRecord() {
+        return tracedCollection() && (
+          (line().action == 'add'
+            && !exists(record())
+            && getAfter(record()).data.lastTraceId == lineId)
+          || (line().action == 'edit'
+            && exists(record())
+            && getAfter(record()).data.lastTraceId == lineId)
+          || (line().action == 'delete'
+            && exists(record())
+            && lineId == deleteLineId(line().collection, line().recordId, get(record()).data)
+            && !existsAfter(record())));
+      }
+      // Sign-in and sign-up lines have fixed text, so a visitor cannot write free text
+      function ownAccountLine() {
+        return line().collection == 'users'
+          && line().recordId == request.auth.uid
+          && line().tab == 'Users'
+          && line().subTab == null
+          && line().changes == []
+          && line().keywords.size() <= 20
+          && !line().keys().hasAny(['effect', 'count', 'records']);
+      }
+
+      // A super admin sees every line, an admin only their own
+      allow read: if isSuperAdmin() || (isAdmin() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && validLine() && (
+        (ownAccountLine() && line().action == 'sign-in' && line().label == 'Signed in'
+          && exists(/databases/$(database)/documents/users/$(request.auth.uid)))
+        || (ownAccountLine() && line().action == 'sign-up' && line().label == 'Signed up'
+          && lineId == 'signup_' + request.auth.uid
+          && !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)))
+        || (isAdmin() && matchesRecord()));
+      allow update, delete: if false;
+    }
+
+    // Anything not listed above is denied.
   }
 }

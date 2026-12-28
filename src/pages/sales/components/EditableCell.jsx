@@ -10,7 +10,6 @@ export const EditableAdCell = ({ sale, updateSaleInline }) => {
     const [isUpdating, setIsUpdating] = useState(false);
     const { adId, setAdId, adCost, isCalculating } = useGetAdsCosts(sale)
 
-    console.log(adId)
 
     const handleChange = async (newAdId) => {
         setAdId(newAdId);
@@ -30,7 +29,6 @@ export const EditableAdCell = ({ sale, updateSaleInline }) => {
         }
     };
 
-    console.log(adId)
 
     return (
         <div className="flex items-center gap-2">

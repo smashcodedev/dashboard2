@@ -1,5 +1,5 @@
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-import { db } from "../../firebase/firebase";
+import { serverTimestamp } from "firebase/firestore";
+import { tracedWrite } from "../trace/tracedWrite";
 
 export const addCosting = async (data) => {
   try {
@@ -9,9 +9,11 @@ export const addCosting = async (data) => {
       cost: String(data.cost || ""), // always string
     };
 
-    await addDoc(collection(db, "costing"), {
-      ...transformed,
-      createdAt: serverTimestamp(),
+    await tracedWrite({
+      tab: "Inventory",
+      action: "add",
+      collection: "costing",
+      data: { ...transformed, createdAt: serverTimestamp() },
     });
 
 

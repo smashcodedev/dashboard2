@@ -6,8 +6,8 @@ import { oversellMessage } from "../../src/api/StockHistory/stockLines.js";
 import { deleteSale } from "../../src/api/Sales/deleteSales.js";
 import { updateSaleSimple } from "../../src/api/Sales/updateSaleRecord.js";
 
-const wipe = () => fetch("http://127.0.0.1:8080/emulator/v1/projects/demo-audit/databases/(default)/documents", { method: "DELETE" });
-beforeAll(() => connectFirestoreEmulator(db, "127.0.0.1", 8080));
+const wipe = () => fetch(`http://127.0.0.1:${process.env.FS_PORT || 8080}/emulator/v1/projects/demo-audit/databases/(default)/documents`, { method: "DELETE" });
+beforeAll(() => connectFirestoreEmulator(db, "127.0.0.1", Number(process.env.FS_PORT || 8080)));
 const buy = (n, u) => addDoc(collection(db, "inventory"), { itemName: n, unitsPurchased: u, unitCost: 1, totalCost: u, date: Timestamp.now() });
 const sell = async (o) => (await addDoc(collection(db, "sales"), { productType: "Magic Mug", quantity: 1, platform: "whatsapp", ...o })).id;
 const lines = async () => (await getDocs(collection(db, "stockMovements"))).docs.map((d) => d.data());

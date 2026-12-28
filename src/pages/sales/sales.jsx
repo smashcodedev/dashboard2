@@ -227,7 +227,6 @@ export default function Sales() {
 
     lines.push("===== SALES REPORT END =====");
 
-    console.log(lines.join("\n"));
   }, [entries]);
 
   // const isInRange = (timestamp) => {
@@ -346,7 +345,6 @@ export default function Sales() {
       });
     }
 
-    console.log(result.reduce((acc, curr) => (acc += curr.quantity), 0));
     return result;
   }, [entries, paymentFilter, orderFilter, productFilter, saleManFilter]);
 
@@ -849,10 +847,6 @@ export default function Sales() {
       setIsUpdating(true);
 
       try {
-        console.log({
-          saleId: rowId,
-          ...updatePayload
-        })
         // await updateSale({
         //   saleId: rowId,
         //   orderStatus: newStatus,
@@ -1131,7 +1125,7 @@ Creative Ghar Team`;
 
                 navigator.clipboard
                   .writeText(message.trim())
-                  .then(() => console.log("Copied!"))
+                  .then(() => {})
                   .catch((err) => console.error("Failed to copy text: ", err));
               }}
               className="p-2 text-blue-600 hover:text-blue-800 rounded-lg"

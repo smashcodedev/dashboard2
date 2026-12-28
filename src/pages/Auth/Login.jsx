@@ -1,15 +1,20 @@
 import { useState } from "react";
+import { Link, Navigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import { useLogin } from "../../hooks/Auth/useLogin";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const { Login, isLoading } = useLogin();
+  const { user } = useAuth();
 
   const handleLogin = () => {
     if (!email || !password) return;
     Login({ email, password });
   };
+
+  if (user?.success) return <Navigate to="/" replace />;
 
   return (
     <div className="w-screen h-screen bg-[#1F1F1F] flex items-center justify-center p-4">
@@ -62,9 +67,9 @@ export default function LoginPage() {
         {/* Optional Footer / Links */}
         <div className="mt-4 text-center text-gray-500 text-sm">
           Don't have an account?{" "}
-          <a href="/signup" className="text-[#D7263D] hover:underline">
+          <Link to="/signup" className="text-[#D7263D] hover:underline">
             Sign up
-          </a>
+          </Link>
         </div>
       </div>
     </div>
