@@ -24,7 +24,6 @@ function Damag() {
   const [editingEntry, setEditingEntry] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  console.log(myDamage);
   // -------------------------
   // Sales Damage Table
   // -------------------------
@@ -317,7 +316,6 @@ useEffect(() => {
   });
   lines.push("===== DAMAGE REPORT (MONTH WISE) END =====");
 
-  console.log(lines.join("\n"));
 }, [Sales, myDamage, isSalesLoading, isDamagLoading]);
 
   // -------------------------
@@ -385,13 +383,6 @@ useEffect(() => {
       v.total.cost = v.fromComputed.cost + v.byYou.cost;
     });
 
-    console.log("💥 DAMAGE REPORT (click to expand each product)", report);
-    console.log("🪄 Magic Mug", report["Magic Mug"]);
-    console.log("🪄 Magic Mug IDs", {
-      addIds: report["Magic Mug"]?.byYou.addIds || [],
-      computedIds: report["Magic Mug"]?.fromComputed.orderIds || [],
-    });
-    console.log("☕ Simple Mug", report["Simple Mug"]);
     console.table(
       Object.entries(report).map(([name, v]) => ({
         product: name,
@@ -403,7 +394,6 @@ useEffect(() => {
         totalCost: v.total.cost,
       })),
     );
-    console.log("Sample 'added by you' record (check its fields):", myDamage[0]);
   }, [Sales, myDamage, isSalesLoading, isDamagLoading]);
 
   // -------------------------
@@ -414,7 +404,6 @@ useEffect(() => {
       setIsSaving(true);
 
       if (editingEntry?.id) {
-        console.log(data);
         await updateDamag({ id: editingEntry.id, data });
       } else {
         await addDamag(data);
@@ -441,7 +430,6 @@ useEffect(() => {
   // Delete Handler
   // -------------------------
   const handleDelete = async (id) => {
-    console.log(id);
     // if (!confirm("Are you sure you want to delete this record?")) return;
     try {
       await deleteDamag(id);

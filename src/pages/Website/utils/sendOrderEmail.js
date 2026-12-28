@@ -2,8 +2,6 @@ import emailjs from "@emailjs/browser";
 
 export const sendOrderEmail = async (order, selectedOrder) => {
   try {
-    console.log("ORDER BEING SENT:", order);
-    console.log("ORDER BEING SENT:", selectedOrder);
 
     const productsHtml = (selectedOrder.products || [])
       .map(
@@ -29,7 +27,6 @@ export const sendOrderEmail = async (order, selectedOrder) => {
       design_instruction: selectedOrder.designInstruction || "None",
     };
 
-    console.log("TEMPLATE PARAMS:", templateParams);
 
     const res = await emailjs.send(
       import.meta.env.VITE_EMAILJS_SERVICE_ID,

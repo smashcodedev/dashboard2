@@ -1,16 +1,12 @@
-import { doc, updateDoc } from "firebase/firestore";
-import { db } from "../../firebase/firebase";
+import { tracedWrite } from "../trace/tracedWrite";
 
 export const updateThing = async (id, updatedData) => {
-  try {
-    const itemRef = doc(db, "things", id);
-    await updateDoc(itemRef, {
-      ...updatedData,
-      date: updatedData.date || new Date(), // optional: update date if needed
-    });
-    return { ...updatedData, id };
-  } catch (error) {
-    console.error("Error updating Thing:", error);
-    throw error;
-  }
+  await tracedWrite({
+    tab: "Inventory", subTab: "Sub-inventory",
+    action: "edit",
+    collection: "things",
+    id,
+    data: { ...updatedData, date: updatedData.date || new Date() },
+  });
+  return { ...updatedData, id };
 };

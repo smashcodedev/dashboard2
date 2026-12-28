@@ -46,11 +46,6 @@ export default function PlayGround() {
 
   Sales?.forEach((sale) => {
     if (!sale.designCost) {
-      console.log("⚠️ DesignCost missing/zero 👉", {
-        orderId: sale.orderId,
-        designCost: sale.designCost,
-        full: sale,
-      });
     }
   });
 
@@ -58,11 +53,6 @@ export default function PlayGround() {
   // ✅ Debug: designCost issues
   searchedSales?.forEach((sale) => {
     if (!sale.designCost) {
-      console.log("⚠️ DesignCost missing/zero 👉", {
-        orderId: sale.orderId,
-        designCost: sale.designCost,
-        full: sale,
-      });
     }
   });
 
@@ -109,11 +99,6 @@ export default function PlayGround() {
           (sale.tax || 0);
 
         if (calculated !== sale.paymentToReceive) {
-          console.log("❌ Mismatch detected:", {
-            orderId: sale.orderId,
-            calculated,
-            actual: sale.paymentToReceive,
-          });
         }
 
         return (

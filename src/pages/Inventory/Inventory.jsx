@@ -172,7 +172,6 @@ const Inventory = () => {
     sales,
   }));
 
-  console.log(grouped);
 
   const myGroupedArray = ALLPLACES.map((place) => {
     return {
@@ -182,7 +181,6 @@ const Inventory = () => {
     }
   })
 
-  console.log(myGroupedArray)
 
   const LOW_STOCK_LIMIT = 10;
 
@@ -347,8 +345,6 @@ const Inventory = () => {
     };
   });
 
-  console.log("📦 SOLD AUDIT", result);
-  console.log("🪄 MAGIC MUG", result["Magic Mug"]);
   console.table(
     Object.entries(result).map(([name, r]) => ({
       name,
@@ -496,7 +492,6 @@ const Inventory = () => {
             ))}
           </div>
           <div className="p-5 mb-6 rounded-2xl border border-slate-200 bg-slate-300">
-            {console.log(myGroupedArray)}
             <h1 className="text-slate-800 font-mono font-bold text-2xl">Returns: {filteredSales?.length} </h1>
             {myGroupedArray.map((group, idx) => (
               <>

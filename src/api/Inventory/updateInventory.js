@@ -1,4 +1,5 @@
-import { doc, getDoc, collection, writeBatch, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, serverTimestamp } from "firebase/firestore";
+import { tracedWrite } from "../trace/tracedWrite";
 import { db } from "../../firebase/firebase";
 import { purchaseChangeLines } from "../StockHistory/stockLines";
 
@@ -14,13 +15,17 @@ export const updateInventory = async ({ id, reason = "", ...updateData }) => {
       lastUpdated: serverTimestamp(),
     };
     const snap = await getDoc(docRef);
-    const batch = writeBatch(db);
-    if (snap.exists()) {
-      const lines = await purchaseChangeLines(snap.data(), { ...snap.data(), ...dataToUpdate }, { id, reason });
-      lines.forEach((l) => batch.set(doc(collection(db, "stockMovements")), l));
-    }
-    batch.update(docRef, dataToUpdate);
-    await batch.commit();
+    const lines = snap.exists()
+      ? await purchaseChangeLines(snap.data(), { ...snap.data(), ...dataToUpdate }, { id, reason })
+      : [];
+    await tracedWrite({
+      tab: "Inventory",
+      action: "edit",
+      collection: "inventory",
+      id,
+      data: dataToUpdate,
+      extra: () => lines.map((data) => ({ collection: "stockMovements", data })), // same save: both or neither
+    });
     return { id, ...dataToUpdate };
   } catch (error) {
     console.error("Error updating inventory:", error);

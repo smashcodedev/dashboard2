@@ -276,6 +276,7 @@ import { SmartTable } from "../../components/Table/Table";
 import InventoryModal from "./components/SubInventoryModal";
 
 import { useThings } from "../../hooks/things/useThings";
+import { calculateInventoryUsage } from "./utils/usage";
 import { useAddThing } from "../../hooks/things/useAddThings";
 import { useUpdateThing } from "../../hooks/things/useUpdateThings";
 import { useDelThings } from "../../hooks/things/useDelThings";
@@ -353,26 +354,6 @@ const SubInventory = () => {
   };
 
   /* ================= INVENTORY CALC ================= */
-  const calculateInventoryUsage = (inventoryItem, sales) => {
-    const unitsPurchased = Number(inventoryItem.unitsPurchased || 0);
-    const perOrder = Number(inventoryItem.perOrder || 0);
-    const totalOrders = sales.length;
-
-    if (!unitsPurchased || !perOrder) {
-      return {
-        used: 0,
-        left: unitsPurchased,
-        maxOrders: 0,
-      };
-    }
-
-    const used = totalOrders * perOrder;
-    const left = Math.max(unitsPurchased - used, 0);
-    const maxOrders = Math.floor(unitsPurchased / perOrder);
-
-    return { used, left, maxOrders };
-  };
-
   /* ================= TABLE COLUMNS ================= */
   const columns = [
     {

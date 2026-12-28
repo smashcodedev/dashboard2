@@ -6,8 +6,8 @@ import { fetchSales } from "../../src/api/Sales/getSales.js";
 import { fetchInventory } from "../../src/api/Inventory/getInventory.js";
 
 beforeAll(async () => {
-  connectFirestoreEmulator(db, "127.0.0.1", 8080);
-  await fetch("http://127.0.0.1:8080/emulator/v1/projects/demo-audit/databases/(default)/documents", { method: "DELETE" });
+  connectFirestoreEmulator(db, "127.0.0.1", Number(process.env.FS_PORT || 8080));
+  await fetch(`http://127.0.0.1:${process.env.FS_PORT || 8080}/emulator/v1/projects/demo-audit/databases/(default)/documents`, { method: "DELETE" });
 });
 const P = (s) => new Date(s + "+05:00");
 

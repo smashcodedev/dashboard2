@@ -4,9 +4,10 @@ import { transformCostingData } from "../sales/utils/transformCosting";
 import { useInventory } from "../../hooks/Inventory/useInventory";
 import { useSales } from "../../hooks/Sales/useSales";
 import { useUpdateSales } from "../../hooks/Sales/useUpdateSales";
+import { fixSalesRecords } from "../../api/Sales/updateSales";
 import { BaseModal } from "../../components/Modal/BaseModal";
 
-import { collection, getDocs, updateDoc, Timestamp } from "firebase/firestore";
+import { collection, getDocs, Timestamp } from "firebase/firestore";
 import { db } from "../../firebase/firebase";
 
 /* --------------------------------------------------
@@ -62,11 +63,7 @@ const safelyRecalculateSale = (sale, COSTING_CONFIG) => {
       salesPrice: Number(sale.salesPrice) || 0,
       COSTING_CONFIG,
     });
-    console.log(sale)
     if (sale.saleId === "TwmAfZkYRYiNpeZF3p5t") {
-      console.log("jcnjcvnfc");
-      console.log(COSTING_CONFIG)
-      console.log(recalculated);
     }
     return {
       ...recalculated,
@@ -279,15 +276,10 @@ const SalesRepairPage = () => {
   const fixSale = async (saleId, recalculated) => {
     setIsProcessing(true);
     try {
-      console.log({
-        saleId,
-        ...recalculated,
-        repairedAt: new Date(),
-        repairedBy: "audit-tool",
-      });
       await updateSales({
         data: { saleId, ...recalculated, repairedAt: new Date(), repairedBy: "audit-tool" },
         COSTING_CONFIG,
+        trace: { tab: "Repair", subTab: "Fix sales" },
       });
       await refetchSales();
       handleAuditSales();
@@ -310,21 +302,15 @@ const SalesRepairPage = () => {
 
     setIsProcessing(true);
     try {
-      for (const r of auditResults) {
-        const recalculated = safelyRecalculateSale(
-          Sales.find((s) => s.id === r.saleId),
-          COSTING_CONFIG
-        );
-        await updateSales({
-          data: {
-            saleId: r.saleId,
-            ...recalculated,
-            repairedAt: new Date(),
-            repairedBy: "audit-tool",
-          },
-          COSTING_CONFIG,
-        });
-      }
+      await fixSalesRecords(
+        auditResults.map((r) => ({
+          saleId: r.saleId,
+          ...safelyRecalculateSale(Sales.find((s) => s.id === r.saleId), COSTING_CONFIG),
+          repairedAt: new Date(),
+          repairedBy: "audit-tool",
+        })),
+        COSTING_CONFIG
+      );
       await refetchSales();
       handleAuditSales();
       setDryRunData([]); // reset dry run
@@ -565,10 +551,6 @@ const SalesRepairPage = () => {
 
     // 🔥 Log only bad ones
     if (isBad) {
-      console.log({
-        docId: d.id,
-        orderId: data.orderId,
-      });
     }
   }
 };

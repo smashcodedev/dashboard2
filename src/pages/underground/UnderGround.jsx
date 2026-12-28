@@ -41,11 +41,6 @@ export default function UnderGround() {
   // ✅ Debug (only once)
   searchedSales?.forEach((sale) => {
     if (!sale.designCost) {
-      console.log("⚠️ DesignCost missing/zero 👉", {
-        orderId: sale.orderId,
-        designCost: sale.designCost,
-        full: sale,
-      });
     }
   });
 

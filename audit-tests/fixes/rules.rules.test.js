@@ -1,125 +1,280 @@
-// Security rules tests, on the emulator, using the real file ../../firestore.rules (the draft that replaces the open test-mode rules).
-import { describe, it, beforeAll, afterAll, beforeEach } from "vitest";
+// Security rules tests, on the emulator, using the real file ../../firestore.rules (npm run test:rules).
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
 import { buildMovementLine } from "../../src/api/StockHistory/buildMovementLine.js";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, serverTimestamp, Timestamp } from "firebase/firestore";
+import {
+  doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where,
+  writeBatch, runTransaction, serverTimestamp, Timestamp,
+} from "firebase/firestore";
 
 let env;
 const rules = fs.readFileSync(path.resolve(import.meta.dirname, "../../firestore.rules"), "utf8");
+const COLLECTIONS = ["sales", "payments", "marketing", "damag", "inventory", "assests", "things", "costing", "ordersFromWebsite"];
+const dbFor = (uid) => (uid ? env.authenticatedContext(uid, { email: `${uid}@x.test` }) : env.unauthenticatedContext()).firestore();
+const seed = (fn) => env.withSecurityRulesDisabled((c) => fn(c.firestore()));
+const userDoc = (uid, role) => ({ uid, email: `${uid}@x.test`, name: "", role, createdAt: new Date(), approvedBy: null, approvedAt: null });
+const line = (uid, over = {}) => ({
+  at: serverTimestamp(), uid, email: `${uid}@x.test`, tab: "Sales", subTab: null, action: "add",
+  collection: "sales", recordId: "new", label: "Sale", changes: [], keywords: [], ...over,
+});
+/** One save = the change + its line. */
+const save = (db, uid, { col = "sales", id = "new", action = "add", data = { a: 1 }, lineId = "t1", over = {}, delId } = {}) => {
+  const b = writeBatch(db);
+  const ref = doc(db, col, id);
+  const tid = action === "delete" ? delId || `del_${col}_${id}` : lineId;
+  if (action === "add") b.set(ref, { ...data, lastTraceId: tid });
+  if (action === "edit") b.update(ref, { ...data, lastTraceId: tid });
+  if (action === "delete") b.delete(ref);
+  b.set(doc(db, "trace", tid), line(uid, { action, collection: col, recordId: id, ...over }));
+  return b.commit();
+};
+const changeRole = (db, by, target, role, over = {}, lineOver = {}) => {
+  const b = writeBatch(db);
+  b.update(doc(db, "users", target), { role, approvedBy: by, approvedAt: serverTimestamp(), lastTraceId: "r1", ...over });
+  b.set(doc(db, "trace", "r1"), line(by, { tab: "Users", action: "edit", collection: "users", recordId: target, ...lineOver }));
+  return b.commit();
+};
+const SECRET = "test-only-password";
+const proofOf = (password, uid) => createHash("sha256").update(`${password}:${uid}`).digest("hex");
+const makeSuper = (db, by, target, password, { skipProof, proof = {} } = {}) => {
+  const b = writeBatch(db);
+  b.update(doc(db, "users", target), { role: "super-admin", approvedBy: by, approvedAt: serverTimestamp(), lastTraceId: "p1" });
+  if (!skipProof) b.set(doc(db, "superProofs", target), { proof: proofOf(password, target), at: serverTimestamp(), lastTraceId: "p1", ...proof });
+  b.set(doc(db, "trace", "p1"), line(by, { tab: "Users", action: "edit", collection: "users", recordId: target }));
+  return b.commit();
+};
+const signUp = (db, uid, over = {}) => {
+  const b = writeBatch(db);
+  b.set(doc(db, "users", uid), { ...userDoc(uid, "visitor"), createdAt: serverTimestamp(), lastTraceId: `signup_${uid}`, ...over });
+  b.set(doc(db, "trace", `signup_${uid}`), line(uid, { tab: "Users", action: "sign-up", collection: "users", recordId: uid, label: "Signed up" }));
+  return b.commit();
+};
 
 beforeAll(async () => {
-  env = await initializeTestEnvironment({ projectId: "demo-audit", firestore: { rules, host: "127.0.0.1", port: 8080 } });
+  env = await initializeTestEnvironment({ projectId: "demo-audit", firestore: { rules, host: "127.0.0.1", port: Number(process.env.FS_PORT || 8080) } });
 });
 afterAll(async () => { await env.cleanup(); });
 beforeEach(async () => {
   await env.clearFirestore();
-  await env.withSecurityRulesDisabled(async (ctx) => {
-    const db = ctx.firestore();
-    await setDoc(doc(db, "users", "admin1"), { role: "admin", email: "a@x.com" });
-    await setDoc(doc(db, "users", "staff1"), { role: "viewer", email: "s@x.com" });
-    await setDoc(doc(db, "sales", "s1"), { orderId: "X", totalAmount: 1000, phone: "0300" });
-    await setDoc(doc(db, "ordersFromWebsite", "w1"), { products: [{ title: "Magic Mug", quantity: 1, price: 1200 }], phone: "0300" });
-    await setDoc(doc(db, "stockMovements", "m1"), { type: "sale", product: "Magic Mug", qtyChange: -1, before: 5, after: 4 });
+  await seed(async (db) => {
+    for (const [uid, role] of [["boss", "admin"], ["boss2", "admin"], ["vic", "visitor"], ["chief", "super-admin"]]) await setDoc(doc(db, "users", uid), userDoc(uid, role));
+    await setDoc(doc(db, "secrets/superAdmin"), { password: SECRET });
+    await setDoc(doc(db, "sales/s1"), { orderId: "ORD-1", phone: "0300" });
+    await setDoc(doc(db, "ordersFromWebsite/w1"), { products: [{ title: "Magic Mug" }] });
+    await setDoc(doc(db, "stockMovements/m1"), { type: "sale", qtyChange: -1 });
+    await setDoc(doc(db, "orderStatusHistory/h1"), { newStatus: "Packed" });
+    await setDoc(doc(db, "trace/old"), { at: new Date(), uid: "boss" });
   });
 });
 
-const admin = () => env.authenticatedContext("admin1").firestore();
-const staff = () => env.authenticatedContext("staff1").firestore();
-const stranger = () => env.authenticatedContext("nobody").firestore(); // signed in, no profile
-const anon = () => env.unauthenticatedContext().firestore();
-
-const COLLECTIONS = ["sales", "inventory", "things", "assests", "marketing", "payments", "damag", "costing"];
-
-describe("dashboard data is for admins only", () => {
-  for (const c of COLLECTIONS) {
-    it(`${c}: admin can read, write, delete; everyone else is refused`, async () => {
-      await assertSucceeds(setDoc(doc(admin(), c, "t1"), { a: 1 }));
-      await assertSucceeds(getDoc(doc(admin(), c, "t1")));
-      await assertSucceeds(deleteDoc(doc(admin(), c, "t1")));
-      for (const who of [anon, staff, stranger]) {
-        await assertFails(getDoc(doc(who(), c, "s1")));
-        await assertFails(setDoc(doc(who(), c, "t2"), { a: 1 }));
-        await assertFails(deleteDoc(doc(who(), c, "s1")));
+describe("business data", () => {
+  it.each(COLLECTIONS)("%s: only an admin can read, and writes need their line", async (col) => {
+    await seed((db) => setDoc(doc(db, col, "x"), { a: 1 }));
+    for (const uid of ["vic", "stranger", null]) {
+      const db = dbFor(uid);
+      await assertFails(getDocs(collection(db, col)));
+      await assertFails(getDoc(doc(db, col, "x")));
+      await assertFails(updateDoc(doc(db, col, "x"), { a: 2 }));
+      await assertFails(deleteDoc(doc(db, col, "x")));
+      if (uid) {
+        await assertFails(save(db, uid, { col }));
+        await assertFails(save(db, uid, { col, id: "x", action: "edit" }));
+        await assertFails(save(db, uid, { col, id: "x", action: "delete" }));
       }
-    });
-  }
-  it("a collection that is not on the list is closed, even to admins", async () => {
-    await assertFails(setDoc(doc(admin(), "surprise", "x"), { a: 1 }));
-    await assertFails(getDoc(doc(admin(), "surprise", "x")));
+    }
+    for (const uid of ["boss", "chief"]) await assertSucceeds(getDocs(collection(dbFor(uid), col)));
+    const db = dbFor("boss");
+    await assertSucceeds(save(db, "boss", { col, lineId: "a" }));
+    await assertSucceeds(save(db, "boss", { col, id: "x", action: "edit", lineId: "b" }));
+    await assertFails(save(db, "boss", { col, id: "x", action: "delete" })); // the id must include the record's last line
+    await assertSucceeds(save(db, "boss", { col, id: "x", action: "delete", delId: `del_${col}_x_b` }));
   });
-  it("customer phone numbers in sales can't be read without logging in", async () => { await assertFails(getDoc(doc(anon(), "sales", "s1"))); });
-});
-
-describe("profiles", () => {
-  it("you can read your own profile, not someone else's, and nobody can change a profile", async () => {
-    await assertSucceeds(getDoc(doc(admin(), "users", "admin1")));
-    await assertFails(getDoc(doc(admin(), "users", "staff1")));
-    await assertFails(getDoc(doc(anon(), "users", "admin1")));
-    await assertFails(setDoc(doc(staff(), "users", "staff1"), { role: "admin" })); // no promoting yourself
-    await assertFails(updateDoc(doc(admin(), "users", "admin1"), { role: "admin" }));
+  it("the same id can be added and deleted again", async () => {
+    const db = dbFor("boss");
+    await assertSucceeds(save(db, "boss", { id: "fixed", lineId: "one" }));
+    await assertSucceeds(save(db, "boss", { id: "fixed", action: "delete", delId: "del_sales_fixed_one" }));
+    await assertSucceeds(save(db, "boss", { id: "fixed", lineId: "two" }));
+    await assertSucceeds(save(db, "boss", { id: "fixed", action: "delete", delId: "del_sales_fixed_two" }));
+  });
+  it("unknown collections are denied, even for admins", async () => {
+    await assertFails(getDocs(collection(dbFor("boss"), "other")));
+    await assertFails(save(dbFor("boss"), "boss", { col: "other" }));
   });
 });
 
 describe("website orders", () => {
-  const order = { products: [{ title: "Magic Mug", quantity: 2, price: 1200 }], username: "A", phone: "0300", createdAt: Timestamp.now() };
-  it("the public website (not logged in) can create an order with a list of products", async () => { await assertSucceeds(addDoc(collection(anon(), "ordersFromWebsite"), order)); });
-  it("an order without products is refused", async () => {
-    await assertFails(addDoc(collection(anon(), "ordersFromWebsite"), { username: "A" }));
-    await assertFails(addDoc(collection(anon(), "ordersFromWebsite"), { ...order, products: [] }));
-    await assertFails(addDoc(collection(anon(), "ordersFromWebsite"), { ...order, products: "Magic Mug" }));
-  });
-  it("only admins can read, change or delete orders (customer names and phones stay private)", async () => {
-    await assertFails(getDoc(doc(anon(), "ordersFromWebsite", "w1")));
-    await assertFails(updateDoc(doc(anon(), "ordersFromWebsite", "w1"), { active: true }));
-    await assertFails(deleteDoc(doc(anon(), "ordersFromWebsite", "w1")));
-    await assertFails(getDoc(doc(staff(), "ordersFromWebsite", "w1")));
-    await assertSucceeds(getDoc(doc(admin(), "ordersFromWebsite", "w1")));
-    await assertSucceeds(updateDoc(doc(admin(), "ordersFromWebsite", "w1"), { active: true }));
+  const order = { products: [{ title: "Magic Mug", quantity: 2 }], phone: "0300", createdAt: Timestamp.now() };
+  it("the public website can create an order, and nothing else", async () => {
+    await assertSucceeds(addDoc(collection(dbFor(null), "ordersFromWebsite"), order));
+    await assertFails(addDoc(collection(dbFor(null), "ordersFromWebsite"), { ...order, products: [] }));
+    await assertFails(addDoc(collection(dbFor(null), "ordersFromWebsite"), { phone: "1" }));
+    await assertFails(getDoc(doc(dbFor(null), "ordersFromWebsite/w1")));
+    await assertFails(updateDoc(doc(dbFor(null), "ordersFromWebsite/w1"), { active: true }));
+    await assertFails(deleteDoc(doc(dbFor(null), "ordersFromWebsite/w1")));
   });
 });
 
-describe("Stock History lines", () => {
-  const line = (over = {}) => ({ userId: "admin1", createdAt: serverTimestamp(), type: "sale", product: "Magic Mug", qtyChange: -2, before: 20, after: 18, ...over });
-  it("an admin can add a correct line", async () => { await assertSucceeds(addDoc(collection(admin(), "stockMovements"), line())); });
-  it("nobody can change or delete a line, not even an admin", async () => {
-    await assertFails(updateDoc(doc(admin(), "stockMovements", "m1"), { qtyChange: 5 }));
-    await assertFails(deleteDoc(doc(admin(), "stockMovements", "m1")));
-    await assertFails(updateDoc(doc(staff(), "stockMovements", "m1"), { qtyChange: 5 }));
+describe("add-only histories", () => {
+  const movement = (over = {}) => ({ userId: "boss", createdAt: serverTimestamp(), type: "sale", product: "Magic Mug", qtyChange: -2, before: 20, after: 18, ...over });
+  const add = (data, uid = "boss") => save(dbFor(uid), uid, { col: "stockMovements", id: `m${Math.random()}`.replace(".", ""), lineId: `l${Math.random()}`.replace(".", ""), data, over: { tab: "Inventory" } });
+  it("stock lines: correct numbers, own id, server time, reason for manual changes, and a trace line", async () => {
+    await assertSucceeds(add(movement()));
+    await assertFails(addDoc(collection(dbFor("boss"), "stockMovements"), movement()));
+    await assertFails(add(movement({ userId: "boss2" })));
+    await assertFails(add(movement({ createdAt: Timestamp.fromDate(new Date("2025-01-01")) })));
+    await assertFails(add(movement({ after: 19 })));
+    await assertFails(add(movement({ qtyChange: "-2" })));
+    for (const type of ["adjustment", "damage", "count", "correction", "cancel", "write-off", "purchase-edit", "purchase-delete", "sale-edit", "sale-delete"]) {
+      await assertFails(add(movement({ type })));
+      await assertFails(add(movement({ type, reason: "ab" })));
+      await assertSucceeds(add(movement({ type, reason: "Checked by hand" })));
+    }
+    const user = { uid: "boss", email: "boss@x.test" };
+    await assertSucceeds(add(buildMovementLine({ user, type: "purchase", product: "Magic Mug", qtyChange: 3, before: 10 })));
   });
-  it("only admins can add or read lines", async () => {
-    await assertFails(addDoc(collection(staff(), "stockMovements"), line({ userId: "staff1" })));
-    await assertFails(addDoc(collection(anon(), "stockMovements"), line()));
-    await assertFails(getDoc(doc(staff(), "stockMovements", "m1")));
-    await assertSucceeds(getDoc(doc(admin(), "stockMovements", "m1")));
+  it("nobody changes or deletes stock lines or status history", async () => {
+    for (const uid of ["chief", "boss", "vic", null]) {
+      for (const p of ["stockMovements/m1", "orderStatusHistory/h1"]) {
+        await assertFails(updateDoc(doc(dbFor(uid), p), { x: 1 }));
+        await assertFails(deleteDoc(doc(dbFor(uid), p)));
+      }
+    }
+    await assertFails(getDoc(doc(dbFor("vic"), "stockMovements/m1")));
+    await assertFails(getDocs(collection(dbFor("vic"), "orderStatusHistory")));
   });
-  it("the line must carry the signed-in person's own id (no writing as someone else)", async () => {
-    await assertFails(addDoc(collection(admin(), "stockMovements"), line({ userId: "someone-else" })));
+});
+
+describe("a change and its log line go together", () => {
+  it("no change without a line", async () => {
+    const db = dbFor("boss");
+    await assertFails(setDoc(doc(db, "sales/n"), { a: 1 }));
+    await assertFails(updateDoc(doc(db, "sales/s1"), { a: 1 }));
+    await assertFails(updateDoc(doc(db, "sales/s1"), { a: 1, lastTraceId: "old" }));
+    await assertFails(deleteDoc(doc(db, "sales/s1")));
   });
-  it("the time must be the server's time (no back-dating)", async () => {
-    await assertFails(addDoc(collection(admin(), "stockMovements"), line({ createdAt: Timestamp.fromDate(new Date("2025-01-01")) })));
+  it("no line without a change", async () => {
+    const db = dbFor("boss");
+    await assertFails(setDoc(doc(db, "trace/t"), line("boss")));
+    await assertFails(setDoc(doc(db, "trace/t"), line("boss", { action: "edit", recordId: "s1" })));
+    await assertFails(setDoc(doc(db, "trace/del_sales_s1"), line("boss", { action: "delete", recordId: "s1" })));
   });
-  it("the numbers must add up: before + change = after", async () => {
-    await assertFails(addDoc(collection(admin(), "stockMovements"), line({ after: 19 })));
+  it("a line cannot lie about who, when, which action or which record", async () => {
+    const db = dbFor("boss");
+    for (const over of [{ uid: "boss2" }, { email: "boss2@x.test" }, { at: new Date(2020, 1, 1) }, { action: "edit" }, { recordId: "s1" }, { password: "x" }]) {
+      await assertFails(save(db, "boss", { over }));
+    }
+    await assertFails(save(db, "boss", { id: "s1", action: "edit", over: { action: "add" } }));
   });
-  it("a manual change (adjustment, damage, count, correction, cancel, write-off) needs a reason of at least 3 letters", async () => {
-    for (const type of ["adjustment", "damage", "count", "correction", "cancel", "write-off"]) {
-      await assertFails(addDoc(collection(admin(), "stockMovements"), line({ type })));
-      await assertFails(addDoc(collection(admin(), "stockMovements"), line({ type, reason: "ab" })));
-      await assertSucceeds(addDoc(collection(admin(), "stockMovements"), line({ type, reason: "Broken while packing" })));
+});
+
+describe("trace", () => {
+  it("nobody can edit or delete a line", async () => {
+    for (const uid of ["chief", "boss", "vic", null]) {
+      await assertFails(updateDoc(doc(dbFor(uid), "trace/old"), { label: "x" }));
+      await assertFails(deleteDoc(doc(dbFor(uid), "trace/old")));
     }
   });
-  it("text instead of numbers is refused", async () => { await assertFails(addDoc(collection(admin(), "stockMovements"), line({ qtyChange: "-2" }))); });
-
-  it("lines made by the app (buildMovementLine) are accepted by the rules, for every type", async () => {
-    const user = { uid: "admin1", email: "a@x.com" };
-    for (const type of ["opening", "purchase", "sale", "return"]) await assertSucceeds(addDoc(collection(admin(), "stockMovements"), buildMovementLine({ user, type, product: "Magic Mug", qtyChange: 3, before: 10 })));
-    for (const type of ["adjustment", "damage", "count", "correction", "cancel", "write-off", "purchase-edit", "purchase-delete", "sale-edit", "sale-delete"])
-      await assertSucceeds(addDoc(collection(admin(), "stockMovements"), buildMovementLine({ user, type, product: "Magic Mug", qtyChange: -2, before: 10, reason: "Checked by hand" })));
+  it("a super admin reads every line, an admin only their own, others nothing", async () => {
+    await assertSucceeds(getDocs(collection(dbFor("chief"), "trace")));
+    const mine = (uid, of) => getDocs(query(collection(dbFor(uid), "trace"), where("uid", "==", of)));
+    await assertSucceeds(mine("boss", "boss"));
+    await assertFails(mine("boss2", "boss"));
+    await assertFails(getDoc(doc(dbFor("boss2"), "trace/old")));
+    await assertFails(getDocs(collection(dbFor("boss"), "trace")));
+    await assertFails(mine("vic", "vic"));
+    await assertFails(getDocs(collection(dbFor(null), "trace")));
   });
-  it("edits and deletes of a purchase or sale need a reason too (rules)", async () => {
-    for (const type of ["purchase-edit", "purchase-delete", "sale-edit", "sale-delete"])
-      await assertFails(addDoc(collection(admin(), "stockMovements"), line({ type })));
+  it("sign-in lines: own account and fixed text only", async () => {
+    const ok = { tab: "Users", action: "sign-in", collection: "users", recordId: "vic", label: "Signed in" };
+    const db = dbFor("vic");
+    await assertSucceeds(setDoc(doc(db, "trace/i1"), line("vic", ok)));
+    await assertFails(setDoc(doc(db, "trace/i2"), line("vic", { ...ok, label: "free text" })));
+    await assertFails(setDoc(doc(db, "trace/i3"), line("vic", { ...ok, changes: [{ a: 1 }] })));
+    await assertFails(setDoc(doc(db, "trace/i4"), line("vic", { ...ok, recordId: "boss" })));
+    await assertFails(setDoc(doc(db, "trace/i5"), line("vic", { ...ok, effect: {} })));
+    await assertFails(setDoc(doc(dbFor(null), "trace/i6"), line("vic", ok)));
+  });
+});
+
+describe("users and roles", () => {
+  it("a new user can create only their own visitor document", async () => {
+    await assertSucceeds(signUp(dbFor("neu"), "neu"));
+    for (const over of [{ role: "admin" }, { email: "boss@x.test" }, { approvedBy: "boss" }, { extra: 1 }]) {
+      await assertFails(signUp(dbFor("neu2"), "neu2", over));
+    }
+    await assertFails(signUp(dbFor("neu2"), "other"));
+    await assertFails(setDoc(doc(dbFor("neu2"), "users/neu2"), userDoc("neu2", "visitor")));
+    await assertFails(signUp(dbFor(null), "neu3"));
+  });
+  it("a user reads only their own document; admins read all", async () => {
+    await assertSucceeds(getDoc(doc(dbFor("vic"), "users/vic")));
+    await assertFails(getDoc(doc(dbFor("vic"), "users/boss")));
+    await assertFails(getDocs(collection(dbFor("vic"), "users")));
+    await assertFails(getDoc(doc(dbFor(null), "users/vic")));
+    await assertSucceeds(getDocs(collection(dbFor("boss"), "users")));
+  });
+  it("nobody changes their own role, visitors change nobody", async () => {
+    await assertFails(changeRole(dbFor("vic"), "vic", "vic", "admin"));
+    await assertFails(changeRole(dbFor("boss"), "boss", "boss", "visitor"));
+    await assertFails(changeRole(dbFor("vic"), "vic", "boss", "visitor"));
+    await assertFails(updateDoc(doc(dbFor(null), "users/vic"), { role: "admin" }));
+  });
+  it("an admin approves and demotes others, strictly", async () => {
+    const db = dbFor("boss");
+    await assertFails(changeRole(db, "boss", "vic", "owner"));
+    await assertFails(changeRole(db, "boss", "vic", "admin", { approvedBy: "boss2" }));
+    await assertFails(changeRole(db, "boss", "vic", "admin", { email: "z@x.test" }));
+    await assertFails(changeRole(db, "boss", "vic", "admin", {}, { recordId: "boss2" }));
+    await assertFails(updateDoc(doc(db, "users/vic"), { role: "admin", approvedBy: "boss", approvedAt: serverTimestamp() }));
+    await assertSucceeds(changeRole(db, "boss", "vic", "admin"));
+    await assertFails(changeRole(db, "boss", "chief", "admin"));
+  });
+  it("super admin: only an admin becomes one, only with the password", async () => {
+    await assertFails(makeSuper(dbFor("boss"), "boss", "boss", "wrong"));
+    await assertFails(makeSuper(dbFor("boss"), "boss", "boss", SECRET, { skipProof: true }));
+    await assertFails(makeSuper(dbFor("boss"), "boss", "boss", SECRET, { proof: { at: new Date() } }));
+    await assertFails(makeSuper(dbFor("boss"), "boss", "boss", SECRET, { proof: { proof: proofOf(SECRET, "boss2") } }));
+    await assertFails(makeSuper(dbFor("vic"), "vic", "vic", SECRET));
+    await assertFails(makeSuper(dbFor("boss"), "boss", "vic", SECRET));
+    await assertFails(changeRole(dbFor("chief"), "chief", "boss", "super-admin"));
+    await assertSucceeds(makeSuper(dbFor("boss"), "boss", "boss", SECRET));
+  });
+  it("an old proof does not work again, and no password means no super admin", async () => {
+    await seed((db) => setDoc(doc(db, "superProofs/boss"), { proof: proofOf(SECRET, "boss"), at: new Date() }));
+    await assertFails(makeSuper(dbFor("boss"), "boss", "boss", SECRET, { skipProof: true }));
+    await seed((db) => deleteDoc(doc(db, "secrets/superAdmin")));
+    await assertFails(makeSuper(dbFor("boss"), "boss", "boss", SECRET));
+  });
+  it("nobody can read or write the password or read the proofs", async () => {
+    await seed((db) => setDoc(doc(db, "superProofs/boss"), { proof: "x" }));
+    for (const uid of ["chief", "boss", "vic", null]) {
+      for (const p of ["secrets/superAdmin", "superProofs/boss"]) {
+        await assertFails(getDoc(doc(dbFor(uid), p)));
+        await assertFails(deleteDoc(doc(dbFor(uid), p)));
+      }
+      await assertFails(setDoc(doc(dbFor(uid), "secrets/superAdmin"), { password: "mine-now" }));
+    }
+  });
+  it("nobody can delete a user", async () => {
+    for (const uid of ["chief", "boss", "vic", null]) await assertFails(deleteDoc(doc(dbFor(uid), "users/boss2")));
+  });
+  it("two admins demoting each other at once: one admin always remains", async () => {
+    const demote = (by, target) => {
+      const db = dbFor(by);
+      return runTransaction(db, async (tx) => {
+        await tx.get(doc(db, "users", by));
+        await tx.get(doc(db, "users", target));
+        tx.update(doc(db, "users", target), { role: "visitor", approvedBy: by, approvedAt: serverTimestamp(), lastTraceId: `d_${by}` });
+        tx.set(doc(db, "trace", `d_${by}`), line(by, { tab: "Users", action: "edit", collection: "users", recordId: target }));
+      });
+    };
+    const results = await Promise.allSettled([demote("boss", "boss2"), demote("boss2", "boss")]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    let admins;
+    await seed(async (db) => { admins = (await getDocs(query(collection(db, "users"), where("role", "==", "admin")))).size; });
+    expect(admins).toBe(1);
   });
 });

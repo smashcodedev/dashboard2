@@ -260,14 +260,12 @@ export default function AddSales() {
       statusHistory: [{ data: data.date, status: "order-confirm" }],
       underAttempt: data.date
     }
-    console.log(dataWithHistoryi)
     const dataWithHistory = {
       ...data,
       statusHistory: [{ data: data.date, status: "order-confirm" }],
       underAttempt: data.date
     }
 
-    console.log(dataWithHistory)
 
     addSales(dataWithHistoryi, {
       onSuccess: () => alert("Sale added successfully!"),

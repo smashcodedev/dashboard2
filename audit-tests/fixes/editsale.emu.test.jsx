@@ -17,7 +17,7 @@ import { calculateSalesValues } from "../../src/pages/sales/AddSales/utils/calcu
 import SalesDetailModal from "../../src/pages/sales/components/SalesDetailedModal.jsx";
 
 const P = (s) => new Date(s + "+05:00");
-const wipe = () => fetch("http://127.0.0.1:8080/emulator/v1/projects/demo-audit/databases/(default)/documents", { method: "DELETE" });
+const wipe = () => fetch(`http://127.0.0.1:${process.env.FS_PORT || 8080}/emulator/v1/projects/demo-audit/databases/(default)/documents`, { method: "DELETE" });
 const cfg = async () => transformCostingData((await fetchInventory()).map((i) => ({ product: i.itemName, cost: i.unitCost, effectiveFrom: i.date })));
 const read = async (id) => (await getDoc(doc(db, "sales", id))).data();
 
@@ -33,7 +33,7 @@ async function setup() {
   return sale.id;
 }
 
-beforeAll(() => { connectFirestoreEmulator(db, "127.0.0.1", 8080); vi.spyOn(console, "log").mockImplementation(() => {}); });
+beforeAll(() => { connectFirestoreEmulator(db, "127.0.0.1", Number(process.env.FS_PORT || 8080)); vi.spyOn(console, "log").mockImplementation(() => {}); });
 
 describe("data layer", () => {
   it("a non-money edit (name, phone, tracking id) leaves the cost exactly as saved, and keeps leading zeros", async () => {

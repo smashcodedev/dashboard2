@@ -5,7 +5,10 @@ import { useLiveSync } from "../../hooks/Live/useLiveSync";
 import { useTheme } from "../../hooks/useTheme";
 import { motion, AnimatePresence } from "framer-motion";
 import imgs from "../../../public/logo.png";
-import user from "../../../public/user.jfif";
+import Avatar from "../../components/Avatar";
+import { SignOut } from "../../api/Auth/Auth";
+import { useAuth } from "../../context/AuthContext";
+import { ROLES, personName } from "../../utils/roles";
 import {
   LayoutDashboard,
   Package,
@@ -19,6 +22,8 @@ import {
   BoomBox,
   Car,
   RefreshCw,
+  UserCheck,
+  History,
 } from "lucide-react";
 
 const DashboardLayout = () => {
@@ -28,6 +33,8 @@ const DashboardLayout = () => {
   const { dark: darkMode, toggle: toggleTheme } = useTheme();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
+  const me = useAuth()?.user?.user;
+  const myName = personName(me);
 
   // Close mobile menu when route changes
   useEffect(() => {
@@ -47,6 +54,8 @@ const DashboardLayout = () => {
     { name: "Damags", path: "/damag", icon: <BoomBox size={18} /> },
     { name: "Order Cohorts", path: "/cohort", icon: <LayoutDashboard size={18} /> },
     { name: "Orders From Website", path: "/websiteOrders", icon: <Car size={18} /> },
+    { name: "Approve Users", path: "/approve-users", icon: <UserCheck size={18} /> },
+    { name: "Trace User", path: "/trace-user", icon: <History size={18} /> },
     // { name: "Upload", path: "/upload", icon: <Settings size={18} /> },
     // { name: 'Costing', path: '/costing', icon: <Grape size={18} /> },
     // { name: 'inventary', path: '/stocks', icon: <Box size={18} /> },
@@ -98,7 +107,7 @@ const DashboardLayout = () => {
           </div>
 
           {/* Menu */}
-          <nav className="flex-1 space-y-1">
+          <nav className="flex-1 space-y-1 overflow-y-auto">
             {menuItems.map((item) => (
               <Link key={item.path} to={item.path} className="relative group">
                 <div
@@ -138,7 +147,7 @@ const DashboardLayout = () => {
               </span>
             </button>
 
-            <button className="flex items-center gap-3 w-full px-4 py-3 text-rose-500 hover:bg-rose-50 rounded-xl transition-all">
+            <button onClick={() => SignOut()} className="flex items-center gap-3 w-full px-4 py-3 text-rose-500 hover:bg-rose-50 rounded-xl transition-all">
               <LogOut size={18} />
               <span className="text-sm font-semibold">Sign Out</span>
             </button>
@@ -162,7 +171,7 @@ const DashboardLayout = () => {
                 Application
               </h2>
               <h1 className="text-xl font-bold text-slate-600">
-                {activeItem.name}
+                {location.pathname === "/make-super-admin" ? "Super admin" : activeItem.name}
               </h1>
             </div>
           </div>
@@ -174,10 +183,13 @@ const DashboardLayout = () => {
             <button onClick={() => queryClient.invalidateQueries()} title="Reload the latest data" data-testid="refresh-button" className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white border text-sm font-semibold text-slate-600 hover:bg-slate-100">
               <RefreshCw size={16} className={fetching ? "animate-spin" : ""} /> Refresh
             </button>
-            <div
-              className="w-10 h-10 rounded-full bg-cover bg-center border-4 border-blue-900 cursor-pointer shadow-lg"
-              style={{ backgroundImage: `url(${user})` }}
-            ></div>
+            <div className="flex items-center gap-2 min-w-0" data-testid="signed-in-user" title={me?.email}>
+              <Avatar name={myName} size="w-10 h-10 text-sm" />
+              <span className="hidden sm:block leading-tight">
+                <span className="block max-w-[10rem] truncate text-sm font-semibold text-slate-600">{myName}</span>
+                <span className="block text-xs text-slate-500">{ROLES[me?.role]?.label}</span>
+              </span>
+            </div>
           </div>
         </header>
 

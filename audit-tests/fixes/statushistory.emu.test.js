@@ -5,8 +5,8 @@ import { db } from "../../src/firebase/firebase.js";
 import { updateSaleSimple } from "../../src/api/Sales/updateSaleRecord.js";
 import { fetchStatusHistory } from "../../src/api/Sales/statusHistory.js";
 
-const wipe = () => fetch("http://127.0.0.1:8080/emulator/v1/projects/demo-audit/databases/(default)/documents", { method: "DELETE" });
-beforeAll(() => { connectFirestoreEmulator(db, "127.0.0.1", 8080); });
+const wipe = () => fetch(`http://127.0.0.1:${process.env.FS_PORT || 8080}/emulator/v1/projects/demo-audit/databases/(default)/documents`, { method: "DELETE" });
+beforeAll(() => { connectFirestoreEmulator(db, "127.0.0.1", Number(process.env.FS_PORT || 8080)); });
 let saleId;
 beforeEach(async () => {
   await wipe();

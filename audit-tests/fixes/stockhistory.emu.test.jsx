@@ -13,8 +13,8 @@ vi.mock("../../src/context/AuthContext.jsx", () => ({ useAuth: () => ({ user: { 
 import StockHistory from "../../src/pages/StockHistory/StockHistory.jsx";
 
 const P = (s) => Timestamp.fromDate(new Date(s + ":00+05:00"));
-const wipe = () => fetch("http://127.0.0.1:8080/emulator/v1/projects/demo-audit/databases/(default)/documents", { method: "DELETE" });
-beforeAll(() => { connectFirestoreEmulator(db, "127.0.0.1", 8080); vi.spyOn(console, "log").mockImplementation(() => {}); });
+const wipe = () => fetch(`http://127.0.0.1:${process.env.FS_PORT || 8080}/emulator/v1/projects/demo-audit/databases/(default)/documents`, { method: "DELETE" });
+beforeAll(() => { connectFirestoreEmulator(db, "127.0.0.1", Number(process.env.FS_PORT || 8080)); vi.spyOn(console, "log").mockImplementation(() => {}); });
 
 async function seed({ lines = true } = {}) {
   await wipe();
