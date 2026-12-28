@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { confirmDialog, promptDialog } from "../../components/Modal/dialogs";
-import { collection, writeBatch, doc, Timestamp } from "firebase/firestore";
+import { Timestamp } from "firebase/firestore";
+import { tracedBulk } from "../../api/trace/tracedWrite";
 import { normalizeToTimestamp } from "./normalizeDate";
-import { db } from "../../firebase/firebase";
 import { Loader2, FileJson, CheckCircle, AlertTriangle } from "lucide-react";
+
+const UPLOAD_COLLECTIONS = ["sales", "payments", "marketing", "damag", "inventory", "assests", "things", "costing", "ordersFromWebsite"];
 
 export default function FirestoreJsonUploader() {
   const [collectionName, setCollectionName] = useState("");
@@ -69,10 +71,15 @@ export default function FirestoreJsonUploader() {
       return;
     }
 
-    if (jsonData.length > 500) {
+    if (!UPLOAD_COLLECTIONS.includes(collectionName.trim())) {
+      setStatus({ type: "error", message: `Collection must be one of: ${UPLOAD_COLLECTIONS.join(", ")}` });
+      return;
+    }
+
+    if (jsonData.length > 450) {
       setStatus({
         type: "error",
-        message: "Firestore batch limit exceeded (max 500 documents)",
+        message: "Firestore batch limit exceeded (max 450 documents)",
       });
       return;
     }
@@ -80,8 +87,7 @@ export default function FirestoreJsonUploader() {
     setLoading(true);
 
     try {
-      const batch = writeBatch(db);
-      const colRef = collection(db, collectionName.trim());
+      const items = [];
 
       const delivWarn = [];
       jsonData.forEach((item, index) => {
@@ -106,12 +112,18 @@ export default function FirestoreJsonUploader() {
           throw new Error(`Invalid document at index ${index}`);
         }
 
-        const docRef = doc(colRef);
-        batch.set(docRef, cleanItem);
+        items.push({ data: cleanItem });
       });
 
       if (delivWarn.length && !(await confirmDialog({ title: "Delivered before it was ordered", message: `Rows ${delivWarn.slice(0, 20).join(", ")}${delivWarn.length > 20 ? " ..." : ""} have a delivered date earlier than the order date. Upload anyway?`, confirmText: "Upload anyway" }))) { setStatus({ type: "error", message: "Upload cancelled. Nothing was saved." }); return; }
-      await batch.commit();
+      // 450 or fewer: one group, so all of it is saved or none of it
+      await tracedBulk({
+        tab: "Upload",
+        action: "add",
+        collection: collectionName.trim(),
+        items,
+        label: (n) => `Upload: added ${n} ${collectionName.trim()} ${n === 1 ? "record" : "records"}`,
+      });
 
       setStatus({
         type: "success",

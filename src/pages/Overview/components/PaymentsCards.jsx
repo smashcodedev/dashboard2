@@ -68,6 +68,7 @@
 
 
 
+import { calculatePaymentCards } from "../utils/overviewCalc";
 import { useState } from "react";
 import { OverviewCard } from "./OverviewCard";
 import {
@@ -134,12 +135,7 @@ export default function PaymentsCards({
 }) {
   const [hovered, setHovered] = useState(null);
 
-  const returns = inReturnSummary?.totalFreeShipping || 0;
-  // const ads = summary?.advertisement || 0;
-  const damage = summary?.damagSalesFor || 0;
-
-  const final = totalToReceive - returns - damage;
-  const pending = final - totalReceived;
+  const { final, pending, returns, damage } = calculatePaymentCards({ totalToReceive, totalReceived, inReturnSummary, summary });
 
   const active = hovered !== null;
 
@@ -206,7 +202,6 @@ export default function PaymentsCards({
   };
 
 
-  console.log(summary)
   return (
     <div className="mt-6 space-y-10 w-full">
 

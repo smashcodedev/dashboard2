@@ -82,3 +82,20 @@ export const filteredSalesConfirmRaw = (filteredSalesTotal, platform) => filtere
     }
     return isInunderattempt() && isPlatformMatch(s, platform);
 })
+
+/** Every filtered list for all dates and all platforms (used by the Trace "Effect"). */
+export const filterOverviewData = ({ Sales, Payments, Marketing, Damag }) => {
+    const filteredSales = filteredSalesRaw(Sales, null, null, "all", true, "all");
+    const filteredSalesTotal = filteredSalesTotalRaw(Sales, null, null, "all", true, "all");
+    return {
+        filteredSales,
+        filteredSalesTotal,
+        filteredSalesConfirm: filteredSalesConfirmRaw(filteredSalesTotal, "all"),
+        filteredPayments: filteredPaymentsRaw(Payments, null, null, "all", true),
+        filteredMarketing: filteredMarketingRaw(Marketing, null, null, "all", true),
+        filteredDamag: filteredDamagRaw(Damag, null, null, "all", true),
+        inProgressSales: inProgressSalesRaw(filteredSales, "all"),
+        underProgressSales: underProgressSalesRaw(filteredSales, "all"),
+        inReturnSale: inReturnSaleRaw(filteredSales, "all"),
+    };
+};

@@ -339,3 +339,33 @@ The "Stock History" menu item is hidden (`DashboardLayout.jsx`). The page, its r
 **Dark mode borders, second pass (staging):** the 4px Overview boxes lose their border and get 16px rounded corners in dark mode; the column dividers inside them are removed. Table lines inside stay as thin soft lines. Light mode unchanged.
 
 **Dark mode, borderless and smooth (staging):** all borders are hidden in dark mode (buttons, inputs, tables, cards, popups); edges now come from the surface shades. Inputs and selects get a slightly lighter fill and an indigo focus outline, corners are rounder (10px controls, 16px cards), and heavy shadows are removed. Colours now fade smoothly (0.25s) on theme switch, hover and focus in both themes (not when the computer asks for reduced motion). Spinners and the avatar keep their rings. Light mode keeps its borders.
+
+---
+
+# Roles, approval and activity trace (branch `roles-and-trace`)
+
+**What changed**
+- **Sign-up and approval.** Anyone can sign up and starts as `visitor`, who only sees "Waiting for your approval". An admin approves on **Approve Users**. A role change applies at once, and losing access clears the business data held in the browser.
+- **Roles** are in `src/utils/roles.js`: `visitor`, `admin`, `super-admin`. Nobody changes their own role, except an admin becoming super admin with the password on `/make-super-admin`.
+- **Trace.** Every add, edit, delete, bulk action, import, role change, sign-up and sign-in writes a line in `trace`, in the same save as the change. Nobody can edit or delete a line. **Trace User** shows it: admins their own, super admins everyone's.
+- **Rules** (`firestore.rules`) were rewritten: business data only for admins, no change without its line, everything else closed. The public website can still create a valid order (these are not traced).
+- **Indexes** are in `firestore.indexes.json`.
+- **Calculations** were moved into plain functions so the trace can use them (`Overview/utils/overviewCalc.js`, `Inventory/utils/usage.js`). Results are unchanged.
+- **Writes** all go through `src/api/trace/tracedWrite.js`. Payments now save together with their linked sales (all or nothing). Upload only accepts known collections.
+- Removed unused files (`useMiagrate.js`, `useUser.js`), an unreachable write in Payments, and `console.log` calls. Fixed the Sign Out button and the sign-up link.
+
+**Why:** to know who did what, and to keep unapproved accounts away from the data.
+
+**Existing accounts:** `node scripts/setup-accounts.mjs` (prints only; `--apply` to save; see the top of the file).
+
+**Tests:** `audit-tests/fixes/rules.rules.test.js` (every rule, allowed and refused) and `writes.rules.test.js` (every write function against the real rules, Effect numbers against the app's totals). Set `FS_PORT` if the emulator is not on 8080.
+
+**Limits**
+- The rules cannot check that a line's wording or Effect numbers are true; for bulk actions they check the first record only.
+- Changes made in the Firebase console are not traced. Failed sign-ins are not recorded.
+- Guesses at the super admin password are not limited, so make it long.
+- The trace starts empty.
+
+**Later (not done):** the image upload key is written in `src/api/UploadImage.js`.
+
+**Undo:** put back both the old code and the old rules together.

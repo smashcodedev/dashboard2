@@ -1,5 +1,5 @@
-import { collection, doc, addDoc, runTransaction, serverTimestamp } from "firebase/firestore";
-import { db } from "../../firebase/firebase";
+import { serverTimestamp } from "firebase/firestore";
+import { tracedWrite } from "../trace/tracedWrite";
 
 /** Thrown when the same sale is saved twice (double click, retry, the website sending an order twice). */
 export class DuplicateSaleError extends Error {
@@ -43,24 +43,21 @@ export const addSalesRecord = async (salesData) => {
   const prepared = prepareSale(salesData);
   const id = duplicateSaleId(salesData);
   try {
-    if (!id) {
-      const docRef = await addDoc(collection(db, "sales"), prepared);
-      return { id: docRef.id, ...prepared };
-    }
-    const ref = doc(db, "sales", id);
-    await runTransaction(db, async (tx) => {
-      if ((await tx.get(ref)).exists()) {
-        throw new DuplicateSaleError(
-          salesData.websiteOrderid
-            ? "This website order was already added to sales."
-            : "This sale already exists (same order id, product, quantity and price). Open it from the Sales list to change it."
-        );
-      }
-      tx.set(ref, prepared);
+    const saved = await tracedWrite({
+      tab: "Sales",
+      action: "add",
+      collection: "sales",
+      fixedId: id,
+      duplicate: () => new DuplicateSaleError(
+        salesData.websiteOrderid
+          ? "This website order was already added to sales."
+          : "This sale already exists (same order id, product, quantity and price). Open it from the Sales list to change it."
+      ),
+      data: prepared,
     });
-    return { id, ...prepared };
+    return { id: saved.id, ...prepared };
   } catch (error) {
-    if (!(error instanceof DuplicateSaleError)) console.error("Error adding sales record:", error);
+    if (!(error instanceof DuplicateSaleError)) console.error("Error adding sales record:", error.code || error.message);
     throw error;
   }
 };

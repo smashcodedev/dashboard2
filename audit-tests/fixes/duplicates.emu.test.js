@@ -5,12 +5,12 @@ import { db } from "../../src/firebase/firebase.js";
 import { addSalesRecord, DuplicateSaleError } from "../../src/api/Sales/addSales.js";
 import { addWebsiteSales } from "../../src/api/Sales/addWebsiteSales.js";
 
-const wipe = () => fetch("http://127.0.0.1:8080/emulator/v1/projects/demo-audit/databases/(default)/documents", { method: "DELETE" });
+const wipe = () => fetch(`http://127.0.0.1:${process.env.FS_PORT || 8080}/emulator/v1/projects/demo-audit/databases/(default)/documents`, { method: "DELETE" });
 const count = async () => (await getDocs(collection(db, "sales"))).size;
 const ids = async () => (await getDocs(collection(db, "sales"))).docs.map((d) => d.id).sort();
 const sale = (o = {}) => Object.fromEntries(Object.entries({ orderId: "FP-1", platform: "daraz", productType: "Magic Mug", quantity: 1, salesPrice: 1200, date: new Date(), orderStatus: "order-confirm", ...o }).filter(([, v]) => v !== undefined));
 
-beforeAll(() => connectFirestoreEmulator(db, "127.0.0.1", 8080));
+beforeAll(() => connectFirestoreEmulator(db, "127.0.0.1", Number(process.env.FS_PORT || 8080)));
 beforeEach(wipe);
 
 describe("dashboard sales", () => {

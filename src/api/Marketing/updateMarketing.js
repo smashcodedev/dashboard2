@@ -1,5 +1,5 @@
-import { doc, updateDoc, serverTimestamp } from "firebase/firestore";
-import { db } from "../../firebase/firebase";
+import { serverTimestamp } from "firebase/firestore";
+import { tracedWrite } from "../trace/tracedWrite";
 import { toDate } from "../../utils/pkTime";
 import { validateMarketing } from "./validateMarketing";
 import { endOfDay, startOfDay } from "../../pages/Marketing/utils/adRange";
@@ -20,11 +20,6 @@ export const updateMarketing = async ({ id, ...data }) => {
     endDate: data.endDate ? endOfDay(data.endDate) : null,
     updatedAt: serverTimestamp(),
   };
-  try {
-    await updateDoc(doc(db, "marketing", id), changes);
-    return { id, ...changes };
-  } catch (error) {
-    console.error("Error updating marketing:", error);
-    throw error;
-  }
+  await tracedWrite({ tab: "Marketing", action: "edit", collection: "marketing", id, data: changes });
+  return { id, ...changes };
 };

@@ -28,7 +28,6 @@ function WebsiteOrder() {
   const [designOrder, setDesignOrder] = useState(null);
   const [designModalOpen, setDesignModalOpen] = useState(false);
 
-  console.log(orderWebsite);
 
   const handleAddToSales = useCallback(
     async (order) => {

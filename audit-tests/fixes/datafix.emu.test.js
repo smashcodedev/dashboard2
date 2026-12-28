@@ -5,8 +5,8 @@ import { db } from "../../src/firebase/firebase.js";
 import { findDataProblems, buildChanges } from "../../src/pages/DataFix/dataFix.js";
 import { applyFixes, restoreFixes } from "../../src/pages/DataFix/applyFixes.js";
 
-const wipe = () => fetch("http://127.0.0.1:8080/emulator/v1/projects/demo-audit/databases/(default)/documents", { method: "DELETE" });
-beforeAll(() => connectFirestoreEmulator(db, "127.0.0.1", 8080));
+const wipe = () => fetch(`http://127.0.0.1:${process.env.FS_PORT || 8080}/emulator/v1/projects/demo-audit/databases/(default)/documents`, { method: "DELETE" });
+beforeAll(() => connectFirestoreEmulator(db, "127.0.0.1", Number(process.env.FS_PORT || 8080)));
 const load = async () => (await getDocs(collection(db, "sales"))).docs.map((d) => ({ ...d.data(), id: d.id }));
 
 describe("apply and restore", () => {

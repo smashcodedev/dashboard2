@@ -1,16 +1,7 @@
-import { doc, deleteDoc } from "firebase/firestore";
-import { db } from "../../firebase/firebase";
+import { tracedWrite } from "../trace/tracedWrite";
 
-export const deleteMarketing = async (marketingId) => {
-  try {
-    if (!marketingId) throw new Error("Sale ID is required");
-
-    const saleRef = doc(db, "marketing", marketingId);
-    await deleteDoc(saleRef);
-
-    return marketingId;
-  } catch (error) {
-    console.error("Error deleting Marketing:", error);
-    throw error;
-  }
+export const deleteMarketing = async (id) => {
+  if (!id) throw new Error("Item ID is required");
+  await tracedWrite({ tab: "Marketing", action: "delete", collection: "marketing", id });
+  return id;
 };

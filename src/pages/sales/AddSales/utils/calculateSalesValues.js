@@ -98,7 +98,6 @@ export const calculateSalesValues = ({
   const darazCommission = totalAmount * darazCommissionRate;
   const paymentToReceive =
     totalAmount - darazCommission - handleFee - paymentFee - freeShipping - tax;
-  console.log(paymentToReceive)
   const netProfitPre = paymentToReceive - productCost - designCost - labourCost - packingCost;
   const statusHistory = [{ date: date, status: "order-confirm" }]
 

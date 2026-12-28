@@ -1,5 +1,4 @@
-import { doc, runTransaction } from "firebase/firestore";
-import { db } from "../../firebase/firebase";
+import { tracedBulk } from "../trace/tracedWrite";
 import { DuplicateSaleError, duplicateSaleId, prepareSale } from "./addSales";
 
 /**
@@ -11,11 +10,15 @@ export const addWebsiteSales = async (lines) => {
   const ids = lines.map((l) => duplicateSaleId(l));
   if (ids.some((id) => !id)) throw new Error("A website order line needs its website order id and line number.");
 
-  await runTransaction(db, async (tx) => {
-    const refs = ids.map((id) => doc(db, "sales", id));
-    const snaps = await Promise.all(refs.map((r) => tx.get(r)));
-    if (snaps.some((s) => s.exists())) throw new DuplicateSaleError("This website order was already added to sales.");
-    refs.forEach((ref, i) => tx.set(ref, prepareSale(lines[i])));
+  await tracedBulk({
+    tab: "Website orders",
+    subTab: "Add to Sales",
+    action: "add",
+    collection: "sales",
+    mustBeNew: true,
+    duplicate: () => new DuplicateSaleError("This website order was already added to sales."),
+    items: lines.map((l, i) => ({ id: ids[i], data: prepareSale(l) })),
+    label: (n) => `Website order ${lines[0].orderId || lines[0].websiteOrderid}: added ${n} ${n === 1 ? "sale" : "sales"}`,
   });
   return ids;
 };

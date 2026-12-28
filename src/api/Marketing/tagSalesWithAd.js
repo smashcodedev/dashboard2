@@ -1,13 +1,10 @@
-import { doc, writeBatch } from "firebase/firestore";
-import { db } from "../../firebase/firebase";
+import { tracedBulk } from "../trace/tracedWrite";
 import { fetchSales } from "../Sales/getSales";
 import {
   getAdRange,
   isSaleInAdRange,
   platformMatchesExpenseType,
 } from "../../pages/Marketing/utils/adRange";
-
-const BATCH_LIMIT = 450;
 
 const hasAd = (sale) => !!String(sale?.ad_id || "").trim();
 
@@ -81,14 +78,15 @@ export const tagSalesWithAd = async ({ ad, previousAdId }) => {
   result.onAd = onAd.length;
   result.adCost = adCost;
 
-  const entries = [...changes.entries()];
-  for (let i = 0; i < entries.length; i += BATCH_LIMIT) {
-    const batch = writeBatch(db);
-    entries.slice(i, i + BATCH_LIMIT).forEach(([saleId, update]) => {
-      batch.update(doc(db, "sales", saleId), update);
-    });
-    await batch.commit();
-  }
+  const byId = new Map(sales.map((s) => [s.id, s]));
+  await tracedBulk({
+    tab: "Marketing",
+    subTab: "Tag sales",
+    action: "edit",
+    collection: "sales",
+    items: [...changes.entries()].map(([id, data]) => ({ id, before: byId.get(id), data })),
+    label: (n) => `Ad ${adId}: updated ${n} ${n === 1 ? "sale" : "sales"}`,
+  });
 
   return result;
 };

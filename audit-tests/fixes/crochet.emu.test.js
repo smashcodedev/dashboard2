@@ -7,7 +7,7 @@ import { updateSaleSimple } from "../../src/api/Sales/updateSaleRecord.js";
 import salesFormConfig from "../../src/pages/sales/AddSales/config/salesFormConfig.js";
 import websiteFields from "../../src/pages/sales/config/websiteFields.js";
 
-beforeAll(() => connectFirestoreEmulator(db, "127.0.0.1", 8080));
+beforeAll(() => connectFirestoreEmulator(db, "127.0.0.1", Number(process.env.FS_PORT || 8080)));
 const allOptions = (cfg) => JSON.stringify(cfg);
 
 describe("crochet retired", () => {
