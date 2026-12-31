@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 
@@ -37,7 +37,6 @@ const Overview = lazy(() => import("./pages/Overview/Overview"));
 const FirestoreJsonUploader = lazy(() => import("./pages/Uplaod/Upload"));
 const ProtectedRoute = lazy(() => import("./pages/Auth/ProtectedRoute"));
 const LoginPage = lazy(() => import("./pages/Auth/Login"));
-const SignUp = lazy(() => import("./pages/Auth/SignUp"));
 const ApproveUsers = lazy(() => import("./pages/Users/ApproveUsers"));
 const MakeSuperAdmin = lazy(() => import("./pages/Users/MakeSuperAdmin"));
 const TraceUser = lazy(() => import("./pages/Trace/TraceUser"));
@@ -97,7 +96,7 @@ function App() {
             <Route path="trace-user" element={<TraceUser />} />
           </Route>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignUp />} />
+          <Route path="/signup" element={<Navigate to="/login" replace />} />
         </Routes>
       </Suspense>
       <Toaster />

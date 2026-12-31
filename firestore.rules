@@ -96,21 +96,19 @@ service cloud.firestore {
       allow get: if signedIn() && request.auth.uid == uid;
       allow read: if isAdmin();
 
-      // Sign-up: only your own document, only as "visitor"
-      allow create: if signedIn()
-        && request.auth.uid == uid
+      // No self sign-up: only a super admin makes a profile (Approve Users > Create an account)
+      allow create: if isSuperAdmin()
         && request.resource.data.keys().hasOnly(
              ['uid', 'email', 'name', 'role', 'createdAt', 'approvedBy', 'approvedAt', 'lastTraceId'])
         && request.resource.data.uid == uid
-        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.email is string
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 100
-        && request.resource.data.role == 'visitor'
+        && request.resource.data.role in ['admin', 'visitor']
         && request.resource.data.createdAt == request.time
-        && request.resource.data.approvedBy == null
-        && request.resource.data.approvedAt == null
-        && request.resource.data.lastTraceId == 'signup_' + uid
-        && hasNewLine('signup_' + uid);
+        && request.resource.data.approvedBy == request.auth.uid
+        && request.resource.data.approvedAt == request.time
+        && changeIsLogged();
 
       // Role change, by an admin:
       //  - to super-admin: only an admin, yourself included, and only with the password
@@ -186,7 +184,7 @@ service cloud.firestore {
             && lineId == deleteLineId(line().collection, line().recordId, get(record()).data)
             && !existsAfter(record())));
       }
-      // Sign-in and sign-up lines have fixed text, so a visitor cannot write free text
+      // Sign-in lines have fixed text, so a visitor cannot write free text
       function ownAccountLine() {
         return line().collection == 'users'
           && line().recordId == request.auth.uid
@@ -202,10 +200,6 @@ service cloud.firestore {
       allow create: if signedIn() && validLine() && (
         (ownAccountLine() && line().action == 'sign-in' && line().label == 'Signed in'
           && exists(/databases/$(database)/documents/users/$(request.auth.uid)))
-        || (ownAccountLine() && line().action == 'sign-up' && line().label == 'Signed up'
-          && lineId == 'signup_' + request.auth.uid
-          && !exists(/databases/$(database)/documents/users/$(request.auth.uid))
-          && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)))
         || (isAdmin() && matchesRecord()));
       allow update, delete: if false;
     }

@@ -1,8 +1,8 @@
-import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "firebase/auth";
-import { doc, getDoc, onSnapshot, serverTimestamp, writeBatch } from "firebase/firestore";
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { doc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "../../firebase/firebase";
 import { DEFAULT_ROLE } from "../../utils/roles";
-import { logSignIn, signUpLine } from "../trace/accountTrace";
+import { logSignIn } from "../trace/accountTrace";
 
 const MESSAGES = {
   "auth/invalid-email": "Invalid email format.",
@@ -21,60 +21,15 @@ const MESSAGES = {
 };
 export const authMessage = (code) => MESSAGES[code] || "Something went wrong. Please try again.";
 
-/* ---------- Profile (users/{uid}) ---------- */
-
-let pendingName = "";
-const creating = new Map(); // uid → promise, so the document is created only once
-
-/** Creates users/{uid} as a visitor, with its sign-up line, if it doesn't exist. */
-const ensureProfile = (user) => {
-  if (!creating.has(user.uid)) {
-    const run = async () => {
-      const ref = doc(db, "users", user.uid);
-      if ((await getDoc(ref)).exists()) return;
-      const line = signUpLine(user);
-      const batch = writeBatch(db);
-      batch.set(ref, {
-        uid: user.uid,
-        email: user.email,
-        name: pendingName,
-        role: DEFAULT_ROLE,
-        createdAt: serverTimestamp(),
-        approvedBy: null,
-        approvedAt: null,
-        lastTraceId: line.id,
-      });
-      batch.set(doc(db, "trace", line.id), line.data);
-      await batch.commit();
-    };
-    creating.set(user.uid, run().finally(() => creating.delete(user.uid)));
-  }
-  return creating.get(user.uid);
-};
-
 /* ---------- Actions ---------- */
 
 export async function LoginWithEmail(email, password) {
   try {
     const { user } = await signInWithEmailAndPassword(auth, email?.trim(), password);
-    await ensureProfile(user).catch(() => {});
     await logSignIn(user);
     return { success: true };
   } catch (err) {
     throw new Error(authMessage(err.code));
-  }
-}
-
-export async function SignUpWithEmail({ name = "", email, password }) {
-  pendingName = name.trim().slice(0, 100);
-  try {
-    const { user } = await createUserWithEmailAndPassword(auth, email?.trim(), password);
-    await ensureProfile(user);
-    return { success: true };
-  } catch (err) {
-    throw new Error(authMessage(err.code));
-  } finally {
-    pendingName = "";
   }
 }
 
@@ -99,7 +54,8 @@ export function watchSession(onChange) {
       doc(db, "users", user.uid),
       (snap) => {
         if (snap.exists()) onChange({ success: true, user: { ...snap.data(), ...base } });
-        else if (!snap.metadata.fromCache) ensureProfile(user).catch(failed);
+        // no profile: the account was not made by a super admin, so it gets no access
+        else if (!snap.metadata.fromCache) onChange({ success: true, user: { ...base, role: DEFAULT_ROLE } });
       },
       failed
     );

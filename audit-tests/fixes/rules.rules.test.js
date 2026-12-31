@@ -46,10 +46,11 @@ const makeSuper = (db, by, target, password, { skipProof, proof = {} } = {}) => 
   b.set(doc(db, "trace", "p1"), line(by, { tab: "Users", action: "edit", collection: "users", recordId: target }));
   return b.commit();
 };
-const signUp = (db, uid, over = {}) => {
+/** A super admin makes someone's profile, with its line. */
+const createProfile = (db, by, uid, over = {}) => {
   const b = writeBatch(db);
-  b.set(doc(db, "users", uid), { ...userDoc(uid, "visitor"), createdAt: serverTimestamp(), lastTraceId: `signup_${uid}`, ...over });
-  b.set(doc(db, "trace", `signup_${uid}`), line(uid, { tab: "Users", action: "sign-up", collection: "users", recordId: uid, label: "Signed up" }));
+  b.set(doc(db, "users", uid), { ...userDoc(uid, "admin"), createdAt: serverTimestamp(), approvedBy: by, approvedAt: serverTimestamp(), lastTraceId: "c1", ...over });
+  b.set(doc(db, "trace", "c1"), line(by, { tab: "Users", action: "add", collection: "users", recordId: uid }));
   return b.commit();
 };
 
@@ -200,14 +201,15 @@ describe("trace", () => {
 });
 
 describe("users and roles", () => {
-  it("a new user can create only their own visitor document", async () => {
-    await assertSucceeds(signUp(dbFor("neu"), "neu"));
-    for (const over of [{ role: "admin" }, { email: "boss@x.test" }, { approvedBy: "boss" }, { extra: 1 }]) {
-      await assertFails(signUp(dbFor("neu2"), "neu2", over));
+  it("only a super admin creates an account's profile; nobody signs up alone", async () => {
+    await assertFails(createProfile(dbFor("neu"), "neu", "neu"));
+    await assertFails(createProfile(dbFor("vic"), "vic", "neu"));
+    await assertFails(createProfile(dbFor("boss"), "boss", "neu"));
+    await assertFails(createProfile(dbFor(null), "x", "neu"));
+    for (const over of [{ role: "super-admin" }, { approvedBy: "boss" }, { extra: 1 }]) {
+      await assertFails(createProfile(dbFor("chief"), "chief", "neu", over));
     }
-    await assertFails(signUp(dbFor("neu2"), "other"));
-    await assertFails(setDoc(doc(dbFor("neu2"), "users/neu2"), userDoc("neu2", "visitor")));
-    await assertFails(signUp(dbFor(null), "neu3"));
+    await assertSucceeds(createProfile(dbFor("chief"), "chief", "neu"));
   });
   it("a user reads only their own document; admins read all", async () => {
     await assertSucceeds(getDoc(doc(dbFor("vic"), "users/vic")));

@@ -369,3 +369,14 @@ The "Stock History" menu item is hidden (`DashboardLayout.jsx`). The page, its r
 **Later (not done):** the image upload key is written in `src/api/UploadImage.js`.
 
 **Undo:** put back both the old code and the old rules together.
+
+---
+
+## New sign-in page; accounts are made by a super admin (no more sign-up)
+
+**Why:** nobody should be able to make their own account.
+**What:** the Sign up page is removed (`/signup` goes to `/login`). Approve Users has a "Create an account" box for super admins only (`api/Users/createAccount.js`): it makes the email and password on a second Firebase app, so the super admin stays signed in, and saves the profile as `admin` with its trace line. `firestore.rules`: only a super admin can create a `users` profile; self sign-up is refused. A sign-in without a profile sees "No access yet". New sign-in page design (`pages/Auth/Login.jsx`), light and dark.
+**Publish needed:** the new `firestore.rules` must be published, or Create account is refused.
+**Limits:** Firebase itself still lets anyone create a bare sign-in account with the public key; it gets no profile and sees nothing. Changing another person's password is done in the Firebase console.
+**Tests:** `audit-tests/fixes/rules.rules.test.js` updated but NOT run (the emulator needs Java 21).
+**Undo:** revert this commit and publish the old rules.

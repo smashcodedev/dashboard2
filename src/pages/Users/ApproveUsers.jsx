@@ -5,6 +5,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useSetUserRole, useUsers } from "../../hooks/Auth/useUsers";
 import { ROLES, can } from "../../utils/roles";
 import { formatPkDateTime, toMillis } from "../../utils/pkTime";
+import CreateAccount from "./components/CreateAccount";
 
 const byNewest = (a, b) => (toMillis(b.createdAt) || 0) - (toMillis(a.createdAt) || 0);
 const softButton = "flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-60";
@@ -25,7 +26,7 @@ function UserList({ title, users, empty, children }) {
                 <p className="font-semibold text-slate-800 break-all">{u.email || u.uid}</p>
                 <p className="text-xs text-slate-500">
                   {u.name ? `${u.name} · ` : ""}
-                  Signed up: {formatPkDateTime(u.createdAt, "not recorded")}
+                  Created: {formatPkDateTime(u.createdAt, "not recorded")}
                 </p>
               </div>
               {children(u)}
@@ -73,8 +74,10 @@ export default function ApproveUsers() {
   return (
     <div className="space-y-6 max-w-4xl">
       <p className="text-sm text-slate-500">
-        New people can sign in but see nothing until you approve them. Approving makes them an admin with full access.
+        Only a super admin can create accounts. An account without approval sees nothing; approving makes it an admin with full access.
       </p>
+
+      {iAmSuper && <CreateAccount />}
 
       <label className="relative block max-w-md">
         <span className="sr-only">Search users</span>
